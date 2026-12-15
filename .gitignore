@@ -1,0 +1,13 @@
+build/
+.gradle/
+run/
+run-data/
+logs/
+crash-reports/
+out/
+.idea/
+.vscode/
+*.iml
+release/
+__pycache__/
+art/frames/

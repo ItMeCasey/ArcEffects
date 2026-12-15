@@ -1,0 +1,140 @@
+package com.itmecasey.arceffects.api;
+
+import com.itmecasey.arceffects.core.Catalog;
+import com.itmecasey.arceffects.core.Spec;
+import com.itmecasey.arceffects.net.PlayPayload;
+import com.itmecasey.arceffects.net.StopPayload;
+import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The way in for other mods. Build an effect, then play it on the server and every player who can see it gets it:
+ *
+ * <pre>{@code
+ * ArcEffects.preset("helix")
+ *         .color(0xFFA21F)
+ *         .from(Anchor.hand(player, hand))
+ *         .to(Anchor.middle(target))
+ *         .life(10)
+ *         .play(level);
+ * }</pre>
+ */
+public final class ArcEffects {
+    private ArcEffects() {
+    }
+
+    /** A beam from a path ({@code straight, wave, helix, bezier, sag, ricochet, chain}) and a style ({@code plasma, lightning, laser, glitch, railgun, tether, motes, rings}). */
+    public static Builder beam(String path, String style) {
+        return new Builder(Spec.beam(path, style, 0x40C0FF));
+    }
+
+    /** A ready-made effect by name; see {@link Catalog#presets()}. */
+    public static Builder preset(String name) {
+        return new Builder(Catalog.preset(name));
+    }
+
+    /** Ends an effect early, fading it out. */
+    public static void stop(ServerLevel level, Vec3 near, UUID id) {
+        BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new StopPayload(id));
+    }
+
+    public static final class Builder {
+        private Spec spec;
+        private final List<Anchor> anchors = new ArrayList<>();
+
+        private Builder(Spec spec) {
+            this.spec = spec;
+        }
+
+        public Builder from(Anchor anchor) {
+            anchors.add(0, anchor);
+            return this;
+        }
+
+        /** The next anchor: a beam's end, a chain's next hop, or the second corner of a box. */
+        public Builder to(Anchor anchor) {
+            anchors.add(anchor);
+            return this;
+        }
+
+        public Builder at(Vec3 point) {
+            return to(Anchor.at(point));
+        }
+
+        public Builder color(int rgb) {
+            spec = spec.color(rgb);
+            return this;
+        }
+
+        public Builder width(float multiplier) {
+            spec = spec.width(multiplier);
+            return this;
+        }
+
+        public Builder radius(float blocks) {
+            spec = spec.radius(blocks);
+            return this;
+        }
+
+        public Builder intensity(float multiplier) {
+            spec = spec.intensity(multiplier);
+            return this;
+        }
+
+        public Builder speed(float multiplier) {
+            spec = spec.speed(multiplier);
+            return this;
+        }
+
+        public Builder count(int n) {
+            spec = spec.count(n);
+            return this;
+        }
+
+        /** In ticks. 0 lasts until {@link ArcEffects#stop}. */
+        public Builder life(int ticks) {
+            spec = spec.life(ticks);
+            return this;
+        }
+
+        /** Modifier flags from {@link Spec}, such as {@code Spec.SPARKS}. */
+        public Builder with(int mods) {
+            spec = spec.with(mods);
+            return this;
+        }
+
+        public Builder without(int mods) {
+            spec = spec.without(mods);
+            return this;
+        }
+
+        /** Sends the effect to everyone tracking its first anchor, and returns the id to stop it by. */
+        public UUID play(ServerLevel level) {
+            if (anchors.isEmpty()) {
+                throw new IllegalStateException("An effect needs at least one anchor");
+            }
+            Anchor first = anchors.get(0);
+            Vec3 where = first.offset();
+            if (first.kind() != Anchor.Kind.POINT) {
+                var entity = level.getEntity(first.entity());
+                if (entity == null) {
+                    throw new IllegalStateException("The effect's first anchor is an entity that is not in this level");
+                }
+                where = entity.position();
+            }
+            PlayPayload payload = message();
+            BarelyCorePayloads.sendToTracking(level, BlockPos.containing(where), payload);
+            return payload.id();
+        }
+
+        /** The effect as a message, for callers that pick their own recipients. */
+        public PlayPayload message() {
+            return new PlayPayload(UUID.randomUUID(), spec, List.copyOf(anchors));
+        }
+    }
+}
