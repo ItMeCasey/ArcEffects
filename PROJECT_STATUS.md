@@ -10,7 +10,8 @@ Spend: none
 - [x] Unit tests for the effect geometry (w:2)
 - [x] In-game gallery tour with contact sheets (w:2)
 - [ ] Headless self test (w:2)
-- [ ] GitHub repository, CI and release workflows (w:2)
+- [x] GitHub repository, public (w:1)
+- [ ] CI and release workflows (w:2)
 
 ## Effects
 - [x] Beam paths and styles (w:5)
