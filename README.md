@@ -72,7 +72,8 @@ ArcEffects.preset("campfire").light(9)      // lights the blocks around it in it
 ArcEffects.preset("laser").silent();        // every preset has a sound; .sound("railgun") borrows another one
 ```
 
-Light is off unless asked for, and is drawn on the client: it does not change the world's light levels. Beams that can be
+Presets made of light, fire or electricity come with a light already (`.light(0)` turns it off); water, smoke and effects built
+with `beam(path, style)` have none unless asked for. Light and is drawn on the client: it does not change the world's light levels. Beams that can be
 held loop their sound when the effect lasts 40 ticks or more.
 
 ## Clouds

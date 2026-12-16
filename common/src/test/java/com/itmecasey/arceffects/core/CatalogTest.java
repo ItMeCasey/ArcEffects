@@ -18,6 +18,16 @@ class CatalogTest {
     }
 
     @Test
+    void presetsThatGiveOffLightGlowByDefault() {
+        for (String name : List.of("plasma", "laser", "fire", "explosion", "campfire", "lightning_strike", "dome")) {
+            assertTrue(Catalog.preset(name).light() > 0, name);
+        }
+        for (String name : List.of("water", "water_explosion", "scorch", "smoke_column", "tornado")) {
+            assertEquals(0f, Catalog.preset(name).light(), name);
+        }
+    }
+
+    @Test
     void quadsAreWoundOnceTowardTheCamera() {
         V a = new V(-1, -1, -5), b = new V(1, -1, -5), c = new V(1, 1, -5), d = new V(-1, 1, -5);
         Canvas front = new Canvas(V.ZERO), back = new Canvas(V.ZERO), folded = new Canvas(V.ZERO), both = new Canvas(V.ZERO, false);

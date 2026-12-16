@@ -59,6 +59,25 @@ public final class Catalog {
     static {
         // every preset sounds like itself
         PRESETS.replaceAll((name, spec) -> spec.sound(name.equals("smoke_column") || Classic.is(name) ? "" : name));
+        // the ones made of light, fire or electricity light up the blocks around them; water, smoke and stains do not
+        PRESETS.replaceAll((name, spec) -> spec.light(defaultLight(name)));
+    }
+
+    private static float defaultLight(String preset) {
+        return switch (preset) {
+            case "mushroom", "lightning_strike" -> 16;
+            case "bonfire" -> 14;
+            case "explosion" -> 12;
+            case "campfire" -> 10;
+            case "flamethrower" -> 9;
+            case "fire", "pillar", "torch" -> 8;
+            case "lightning", "chain", "railgun", "shockwave", "burst", "dome", "vortex", "portal" -> 6;
+            case "plasma", "bezier", "helix", "ground_crawl", "charge_up" -> 5;
+            case "laser", "tether", "drain", "tractor", "glitch", "ricochet", "orbs", "web", "crackle", "outline_arcs", "orbit",
+                    "dissolve", "materialize", "candle", "pulse" -> 4;
+            case "trail", "bullet" -> 3;
+            default -> 0;
+        };
     }
 
     /** Ready-made specs by name, in gallery order. */

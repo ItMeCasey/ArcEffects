@@ -23,6 +23,8 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Bullets, pulses, hit markers in the world and on the crosshair (w:3)
 - [x] Effects on entities and blocks (w:3)
 - [x] Screen effects: flash, shake, recoil, FOV kick, hit markers (w:2)
+- [x] Frame cost: camera-facing winding, unsorted glow layer, fewer quads when small; `python scripts/gallery.py bench night` (w:2)
+- [x] Presets that give off light glow by default (w:1)
 - [ ] Items and fluids traveling along a beam (orbs are done) (w:2)
 - [x] Optional light on any effect, the Tech Lights way (w:3)
 - [x] Generated clouds, with `/arcclouds` (w:3)
