@@ -5,7 +5,6 @@ import com.itmecasey.arceffects.api.ArcEffects;
 import com.itmecasey.arceffects.api.ScreenEffects;
 import com.itmecasey.arceffects.core.Catalog;
 import com.itmecasey.arceffects.core.Spec;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.Commands;
@@ -35,11 +34,17 @@ public final class NetTestServer {
     }
 
     public static void install() {
-        BarelyCoreEvents.commands((dispatcher, access) -> dispatcher.register(Commands.literal("arcfxtest")
-                .then(Commands.argument("case", StringArgumentType.word()).executes(context -> {
-                    run(context.getSource().getServer(), context.getSource().getPlayer(), StringArgumentType.getString(context, "case"));
+        BarelyCoreEvents.commands((dispatcher, access) -> {
+            var root = Commands.literal("arcfxtest");
+            // literals rather than a word argument, which 26.4 refuses to send to clients
+            for (String name : new String[] {"laser", "presets", "fields", "entity", "beam", "update", "stop", "stopcampfire", "loop", "stoploop", "carry", "far", "shake", "recoil", "fov", "flash", "hit_flesh", "hit_cloth", "hit_metal", "hit_shield", "quit"}) {
+                root.then(Commands.literal(name).executes(context -> {
+                    run(context.getSource().getServer(), context.getSource().getPlayer(), name);
                     return 1;
-                }))));
+                }));
+            }
+            dispatcher.register(root);
+        });
         BarelyCoreEvents.serverTick(server -> {
             // an endless effect that starts before anybody has joined, the way a lit campfire in the world would
             if (++ticks == 40) {

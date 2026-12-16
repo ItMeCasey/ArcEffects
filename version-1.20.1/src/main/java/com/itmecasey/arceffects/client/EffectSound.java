@@ -21,6 +21,9 @@ final class EffectSound extends AbstractTickableSoundInstance {
     /** Beams that can be fired or held: a short one plays its shot, a long or endless one plays its loop. */
     private static final Set<String> HELD = Set.of("plasma", "lightning", "laser", "helix", "drain", "glitch", "bezier", "orbs");
 
+    /** The last sound asked for. The server test reads it: a muted client on this version never tells sound listeners. */
+    static String last = "";
+
     private final Supplier<Vec3> where;
     private boolean ending;
 
@@ -55,6 +58,7 @@ final class EffectSound extends AbstractTickableSoundInstance {
         if (name.isEmpty() || at == null) {
             return null;
         }
+        last = name;
         if (LOOPS.contains(name) || name.endsWith("_loop")) {
             EffectSound loop = new EffectSound(event(name), where, volume(name));
             Minecraft.getInstance().getSoundManager().play(loop);

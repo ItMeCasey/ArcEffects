@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-15
-Summary: NeoForge 26.3 build with effects, particles, weather, clouds, light and sounds; not yet used by another mod, no scripting yet, not released.
+Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; all 17 builds pass the dedicated server test.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
 ## Foundation
@@ -48,3 +48,10 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] Branding and CurseForge listing (w:2)
 - [ ] Wiki with Compatibility and Scripting pages (w:2)
 - [ ] First CurseForge beta (w:1)
+
+## Release
+- [x] All 17 builds, each passing `scripts/server_test.py` (w:5)
+- [x] Branding, CurseForge description, CI and release workflow (w:3)
+- [ ] 2026.12.1 live on CurseForge as Beta (w:2)
+- [ ] ModJS and KubeJS support (w:3)
+- [ ] Wiki (w:2)

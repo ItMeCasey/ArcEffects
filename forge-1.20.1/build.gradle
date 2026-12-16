@@ -128,5 +128,5 @@ repositories {
     }
 }
 dependencies {
-    implementation 'com.itmecasey:barelycore:1.20.1-forge-2026.12.3'
+    implementation fg.deobf('com.itmecasey:barelycore:1.20.1-forge-2026.12.3')
 }

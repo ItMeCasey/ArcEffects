@@ -106,3 +106,14 @@ dependencies {
     modImplementation 'com.itmecasey:barelycore:1.20.1-fabric-2026.12.3'
     include 'com.itmecasey:barelycore:1.20.1-fabric-2026.12.3'
 }
+
+dependencies {
+    // Barely Core needs the Fabric energy API at run time, and does not bring it
+    modImplementation "teamreborn:energy:3.0.0"
+    include "teamreborn:energy:3.0.0"
+}
+
+// Loom's run tasks use the JDK Gradle itself runs on; this Minecraft needs Java 17.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+}

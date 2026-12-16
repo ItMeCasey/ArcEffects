@@ -93,7 +93,8 @@ public final class NetTestClient {
         check(1, "a player who joins later sees an effect that was already running", () -> has(p -> p.spec().effect().equals("flame")));
         clear();
 
-        // ---- one-shot, and its sound
+        // ---- one-shot, and its sound, from close enough to hear it
+        command(1, "tp @s 0.5 -60 0.5");
         ask("laser");
         check(10, "a beam played on the server arrives", () -> has(p -> p.spec().style().equals("laser") && p.spec().life() == 20));
         check(1, "its sound plays", () -> SOUNDS.contains("arceffects:laser"));

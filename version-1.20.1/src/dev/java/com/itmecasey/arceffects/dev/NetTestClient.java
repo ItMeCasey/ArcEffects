@@ -93,10 +93,11 @@ public final class NetTestClient {
         check(1, "a player who joins later sees an effect that was already running", () -> has(p -> p.spec().effect().equals("flame")));
         clear();
 
-        // ---- one-shot, and its sound
+        // ---- one-shot, and its sound, from close enough to hear it
+        command(1, "tp @s 0.5 -60 0.5");
         ask("laser");
         check(10, "a beam played on the server arrives", () -> has(p -> p.spec().style().equals("laser") && p.spec().life() == 20));
-        check(1, "its sound plays", () -> SOUNDS.contains("arceffects:laser"));
+        check(1, "its sound plays", () -> "laser".equals(lastSound()));
         check(40, "it goes away when its life is over", () -> active().isEmpty());
 
         // ---- every preset survives the trip
@@ -139,7 +140,7 @@ public final class NetTestClient {
         // ---- loops
         then(1, SOUNDS::clear);
         ask("loop");
-        check(15, "a held beam plays its loop", () -> SOUNDS.contains("arceffects:laser_loop"));
+        check(15, "a held beam plays its loop", () -> "laser_loop".equals(lastSound()));
         ask("stoploop");
         check(40, "and the held beam ends when stopped", () -> active().isEmpty());
 
@@ -268,6 +269,16 @@ public final class NetTestClient {
                 }
             }
             throw new IllegalStateException("no fov method");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object lastSound() {
+        try {
+            Field f = Class.forName("com.itmecasey.arceffects.client.EffectSound").getDeclaredField("last");
+            f.setAccessible(true);
+            return f.get(null);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
