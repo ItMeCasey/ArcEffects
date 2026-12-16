@@ -11,7 +11,12 @@ import java.util.Random;
  * @param age ticks since the effect began, with the partial tick
  * @param left ticks until it ends, or a large number if it lasts until stopped
  */
-public record Ctx(Spec spec, List<V> points, double age, double left, long seed, World world) {
+public record Ctx(Spec spec, List<V> points, double age, double left, long seed, World world, double clock) {
+    /** For callers with no world clock: the clock is the age. */
+    public Ctx(Spec spec, List<V> points, double age, double left, long seed, World world) {
+        this(spec, points, age, left, seed, world, age);
+    }
+
     /** What an effect may ask about the blocks around it. */
     public interface World {
         /** The first block surface between the two points, or null. */

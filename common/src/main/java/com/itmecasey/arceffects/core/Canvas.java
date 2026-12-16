@@ -94,6 +94,23 @@ public final class Canvas {
         quad(sky, p[0], rgb[0], alpha[0], p[1], rgb[1], alpha[1], p[2], rgb[2], alpha[2], p[3], rgb[3], alpha[3]);
     }
 
+    /** An additive quad already relative to the camera, one color, an alpha per corner. */
+    void local(V a, double aa, V b, double ab, V c, double ac, V d, double ad, int rgb) {
+        quad(glow, a, rgb, aa, b, rgb, ab, c, rgb, ac, d, rgb, ad);
+    }
+
+    private double widthFrom = 1, widthTo = 1;
+    private int halo = -1, body = -1, core = -1;
+
+    /** Until reset: strokes get wider or thinner along their length, and may take explicit layer colors. */
+    void shape(double from, double to, int halo, int body, int core) {
+        widthFrom = from;
+        widthTo = to;
+        this.halo = halo;
+        this.body = body;
+        this.core = core;
+    }
+
     /** A flat quad in the world with one color and an alpha per corner. */
     public void face(V a, V b, V c, V d, int rgb, double aa, double ab, double ac, double ad) {
         quad(glow, a.sub(camera), rgb, aa, b.sub(camera), rgb, ab, c.sub(camera), rgb, ac, d.sub(camera), rgb, ad);
@@ -180,11 +197,13 @@ public final class Canvas {
      * The standard stroke: a faint shade so it holds up against a bright sky, then halo, body and a near-white core.
      * {@code width} is the half-width of the body.
      */
-    public void stroke(List<V> path, int color, DoubleUnaryOperator width, DoubleUnaryOperator alpha) {
-        line(shade, path, t -> width.applyAsDouble(t) * 2.1, Colors.deep(color), t -> alpha.applyAsDouble(t) * 0.22);
-        line(glow, path, t -> width.applyAsDouble(t) * 3.2, Colors.deep(color), t -> alpha.applyAsDouble(t) * 0.38);
-        line(glow, path, width, color, t -> alpha.applyAsDouble(t) * 0.8);
-        line(glow, path, t -> width.applyAsDouble(t) * 0.38, Colors.hot(color), alpha);
+    public void stroke(List<V> path, int color, DoubleUnaryOperator given, DoubleUnaryOperator alpha) {
+        DoubleUnaryOperator width = t -> given.applyAsDouble(t) * (widthFrom + (widthTo - widthFrom) * t);
+        int outer = halo >= 0 ? halo : Colors.deep(color), mid = body >= 0 ? body : color, hot = core >= 0 ? core : Colors.hot(color);
+        line(shade, path, t -> width.applyAsDouble(t) * 2.1, outer, t -> alpha.applyAsDouble(t) * 0.22);
+        line(glow, path, t -> width.applyAsDouble(t) * 3.2, outer, t -> alpha.applyAsDouble(t) * 0.38);
+        line(glow, path, width, mid, t -> alpha.applyAsDouble(t) * 0.8);
+        line(glow, path, t -> width.applyAsDouble(t) * 0.38, hot, alpha);
     }
 
     /** A round camera-facing glow. */

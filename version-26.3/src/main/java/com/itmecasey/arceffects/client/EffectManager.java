@@ -33,11 +33,11 @@ public final class EffectManager {
     private static final double MAX_DISTANCE = 192;
 
     private static final class Active {
-        final PlayPayload play;
+        PlayPayload play;
         final long start;
         long stopAt = Long.MAX_VALUE;
         /** The last place each anchor was seen, so an effect finishes in place when its entity is gone. */
-        final Vec3[] last;
+        Vec3[] last;
         final List<Vec3> history = new ArrayList<>();
         long sampled = -1;
         final Glow glow = new Glow();
@@ -69,6 +69,14 @@ public final class EffectManager {
             return;
         }
         reset(now);
+        for (Active running : ACTIVE) {
+            if (running.play.id().equals(payload.id())) {
+                running.play = payload;
+                running.last = new Vec3[payload.anchors().size()];
+                running.stopAt = Long.MAX_VALUE;
+                return;
+            }
+        }
         if (ACTIVE.size() >= MAX_ACTIVE) {
             ACTIVE.remove(0).silence();
         }
@@ -104,7 +112,11 @@ public final class EffectManager {
 
     public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Vec3 camera, float partialTick) {
         ClientLevel now = Minecraft.getInstance().level;
-        if (now == null || ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.enabled()) {
+        if (now == null) {
+            return;
+        }
+        ItemFlights.submit(poseStack, collector, camera, partialTick);
+        if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.enabled()) {
             return;
         }
         reset(now);
@@ -128,7 +140,10 @@ public final class EffectManager {
             if (points.isEmpty() || points.get(0).sub(v(camera)).len() > MAX_DISTANCE) {
                 continue;
             }
-            Ctx ctx = new Ctx(active.play.spec(), points, age, left, active.play.id().getLeastSignificantBits(), world);
+            Anchor first = active.play.anchors().get(0);
+            // beams that leave an entity strike the same way on every client
+            long seed = first.kind() == Anchor.Kind.HAND ? first.entity() * 341873L : active.play.id().getLeastSignificantBits();
+            Ctx ctx = new Ctx(active.play.spec(), points, age, left, seed, world, tick + partialTick);
             Catalog.draw(canvas, ctx);
             if (active.play.spec().light() > 0) {
                 active.glow.draw(canvas, now, ctx, tick);
@@ -179,6 +194,9 @@ public final class EffectManager {
         }
         for (int i = 0; i < anchors.size(); i++) {
             Vec3 at = resolve(now, anchors.get(i), partialTick);
+            if (at == null && anchors.get(i).kind() == Anchor.Kind.LOOK) {
+                return List.of();
+            }
             if (at == null) {
                 at = active.last[i];
             }
@@ -205,13 +223,21 @@ public final class EffectManager {
         return out;
     }
 
-    private static Vec3 resolve(ClientLevel now, Anchor anchor, float partialTick) {
+    static Vec3 resolve(ClientLevel now, Anchor anchor, float partialTick) {
         if (anchor.kind() == Anchor.Kind.POINT) {
             return anchor.offset();
         }
         Entity entity = now.getEntity(anchor.entity());
         if (entity == null) {
             return null;
+        }
+        if (anchor.kind() == Anchor.Kind.LOOK) {
+            HitResult hit = entity.pick(anchor.offset().x, partialTick, false);
+            if (!(hit instanceof BlockHitResult block) || hit.getType() != HitResult.Type.BLOCK) {
+                return null;
+            }
+            // just short of the face, so the end of the effect is not cut off by the block
+            return block.getLocation().add(Vec3.atLowerCornerOf(block.getDirection().getUnitVec3i()).scale(0.03));
         }
         Vec3 pos = entity.getPosition(partialTick);
         if (anchor.kind() == Anchor.Kind.ENTITY) {
@@ -231,18 +257,17 @@ public final class EffectManager {
         double yaw = Math.toRadians(entity.getViewYRot(partialTick));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
         Vec3 up = right.cross(look);
-        Vec3 n = anchor.offset();
         double r, u, f;
-        if (entity == minecraft.player && minecraft.getCameraEntity() == entity && minecraft.options.getCameraType().isFirstPerson()) {
+        if (entity == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson()) {
             // the hand is always drawn at 70 degrees, whatever the player's FOV is
-            double k = Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2) / Math.tan(Math.toRadians(35));
-            r = (0.8 * sign + n.x * sign) * k;
-            u = (-0.07 + n.y) * k;
-            f = 0.995 + n.z;
+            double k = Math.tan(Math.toRadians(minecraft.options.fov().get() / 2.0)) / Math.tan(Math.toRadians(35.0));
+            r = anchor.offset().x * sign * k;
+            u = anchor.offset().y * k;
+            f = anchor.offset().z;
         } else {
-            r = 0.34 * sign + n.x * sign;
-            u = -0.42 + n.y;
-            f = 0.75 + n.z;
+            r = anchor.other().x * sign;
+            u = anchor.other().y;
+            f = anchor.other().z;
         }
         return entity.getEyePosition(partialTick).add(right.scale(r)).add(up.scale(u)).add(look.scale(f));
     }

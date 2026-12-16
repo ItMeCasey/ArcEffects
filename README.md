@@ -36,6 +36,26 @@ ScreenEffects.flash(player, 0xFF3020, 1.0f, 40);
   candle, torch, campfire, bonfire, lightning_strike, tornado, smoke_column
 - **Screen:** shake, recoil, FOV kick, edge flash, crosshair hit marker
 
+## Beams on tools
+
+```java
+// a beam from a particular barrel to whatever the player is looking at, found again every frame
+Anchor muzzle = Anchor.hand(player, hand, firstPersonOffset, thirdPersonOffset);
+UUID id = ArcEffects.preset("drill").from(muzzle).to(Anchor.look(player, 6))
+        .spread(1.28f)                      // wider at the block end
+        .power(0.5f)                        // thicker lightning
+        .colors(0x7A1FB8, 0xFF2E5C, 0xFFC9C0).arcColors(0x16B8E8, 0xD8FFFF)
+        .play(level);
+
+ArcEffects.update(level, pos, id, newBuilder);                   // change it without restarting it
+ArcEffects.carry(level, muzzle, Anchor.center(pos), pos.getCenter(), drops, 16);   // items riding it home
+```
+
+For a beam the client can work out by itself, `ArcEffectsClient.show(id, builder)` and `hide(id)` do the same with no packets.
+
+The presets `drill`, `drill_fan`, `rifle` and `rifle_jump` draw what Arc Driller and Arc Rifle draw. `python scripts/compare.py`
+pixel-diffs them against the real mods.
+
 ## Light and sound
 
 ```java

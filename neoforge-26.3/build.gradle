@@ -105,3 +105,14 @@ repositories {
 dependencies {
     implementation 'com.itmecasey:barelycore:26.3-neoforge-2026.12.3'
 }
+
+// scripts/compare.py loads Arc Driller and Arc Rifle next to this mod, from a folder of their jars
+if (project.hasProperty('compareDir')) {
+    configurations {
+        localRuntime
+        runtimeClasspath.extendsFrom localRuntime
+    }
+    dependencies {
+        localRuntime fileTree(project.property('compareDir')) { include '*.jar' }
+    }
+}

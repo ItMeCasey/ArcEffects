@@ -49,6 +49,7 @@ public final class Catalog {
         PRESETS.put("water_explosion", Splashes.preset(1.8f, 70));
         Shots.register(EFFECTS, PRESETS);
         Weather.register(EFFECTS, PRESETS);
+        Classic.register(EFFECTS, PRESETS);
         PRESETS.put("candle", Flames.preset("candle", 0.2f));
         PRESETS.put("torch", Flames.preset("torch", 0.5f));
         PRESETS.put("campfire", Flames.preset("campfire", 1.25f));
@@ -57,7 +58,7 @@ public final class Catalog {
 
     static {
         // every preset sounds like itself
-        PRESETS.replaceAll((name, spec) -> spec.sound(name.equals("smoke_column") ? "" : name));
+        PRESETS.replaceAll((name, spec) -> spec.sound(name.equals("smoke_column") || Classic.is(name) ? "" : name));
     }
 
     /** Ready-made specs by name, in gallery order. */
@@ -75,7 +76,8 @@ public final class Catalog {
 
     public static void draw(Canvas g, Ctx c) {
         Effect effect = EFFECTS.get(c.spec().effect());
-        if (effect != null && !c.points().isEmpty() && c.fade() > 0.002) {
+        // the classic beams do their own fading
+        if (effect != null && !c.points().isEmpty() && (Classic.is(c.spec().effect()) || c.fade() > 0.002)) {
             effect.draw(g, c);
         }
     }
@@ -91,6 +93,9 @@ public final class Catalog {
         if (s.has(Spec.PULSE)) {
             alpha *= 0.75 + 0.25 * Math.sin(c.time() * 0.5);
         }
+        Tune tune = s.tune();
+        g.shape(1, tune.spread(), tune.halo(), tune.body(), tune.core());
+        alpha *= tune.strength();
         List<List<V>> strands = path.strands(c);
         V end = null;
         for (List<V> strand : strands) {
@@ -126,6 +131,7 @@ public final class Catalog {
                 g.spark(end, 0.3 * s.width(), c.color(), alpha);
             }
         }
+        g.shape(1, 1, -1, -1, -1);
         if (end == null) {
             return;
         }

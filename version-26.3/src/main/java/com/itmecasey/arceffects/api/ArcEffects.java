@@ -3,6 +3,9 @@ package com.itmecasey.arceffects.api;
 import com.itmecasey.arceffects.core.Catalog;
 import com.itmecasey.arceffects.core.Spec;
 import com.itmecasey.arceffects.net.PlayPayload;
+import com.itmecasey.arceffects.net.CarryPayload;
+import com.itmecasey.arceffects.core.Tune;
+import net.minecraft.world.item.ItemStack;
 import com.itmecasey.arceffects.net.StopPayload;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import java.util.ArrayList;
@@ -36,6 +39,22 @@ public final class ArcEffects {
     /** A ready-made effect by name; see {@link Catalog#presets()}. */
     public static Builder preset(String name) {
         return new Builder(Catalog.preset(name));
+    }
+
+    /**
+     * Changes an effect that is already playing: new anchors, colors, width and so on, without restarting it. Build the
+     * whole effect again and pass the id {@link Builder#play} returned.
+     */
+    public static void update(ServerLevel level, Vec3 near, UUID id, Builder effect) {
+        BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new PlayPayload(id, effect.spec, List.copyOf(effect.anchors)));
+    }
+
+    /**
+     * Shows items riding a stream back from {@code to} into {@code from}, staggered, speeding up as they arrive. Purely
+     * visual: give the items to the player yourself.
+     */
+    public static void carry(ServerLevel level, Anchor from, Anchor to, Vec3 near, List<ItemStack> items, int ticks) {
+        BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new CarryPayload(from, to, List.copyOf(items), ticks));
     }
 
     /** Ends an effect early, fading it out. */
@@ -99,6 +118,42 @@ public final class ArcEffects {
         /** Lights up the blocks around the effect in its color, out to this many blocks. Off unless set. */
         public Builder light(float blocks) {
             spec = spec.light(blocks);
+            return this;
+        }
+
+        /** Sets the outer, middle and center colors separately instead of deriving them from {@link #color}. */
+        public Builder colors(int halo, int body, int core) {
+            spec = spec.tune(spec.tune().colors(halo, body, core));
+            return this;
+        }
+
+        /** The color of a stream's thinner second strand. */
+        public Builder secondColor(int rgb) {
+            spec = spec.tune(spec.tune().second(rgb));
+            return this;
+        }
+
+        /** The glow and the hot center of lightning arcs. */
+        public Builder arcColors(int glow, int core) {
+            spec = spec.tune(spec.tune().arcs(glow, core));
+            return this;
+        }
+
+        /** How much wider the beam is at its far end than the preset: 1 is unchanged. */
+        public Builder spread(float multiplier) {
+            spec = spec.tune(spec.tune().spread(multiplier));
+            return this;
+        }
+
+        /** 0 to 1: thickens lightning arcs and their glows without touching the rest of the beam. */
+        public Builder power(float amount) {
+            spec = spec.tune(spec.tune().power(amount));
+            return this;
+        }
+
+        /** 0 to 1: a weaker copy, for things like the later jumps of a chain. */
+        public Builder strength(float amount) {
+            spec = spec.tune(spec.tune().strength(amount));
             return this;
         }
 

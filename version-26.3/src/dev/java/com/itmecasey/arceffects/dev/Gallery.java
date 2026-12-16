@@ -56,6 +56,8 @@ public final class Gallery {
     private static int wait;
     private static int g;
 
+    static boolean holdUse;
+
     private Gallery() {
     }
 
@@ -67,6 +69,9 @@ public final class Gallery {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.mouseHandler.isMouseGrabbed()) {
             minecraft.mouseHandler.releaseMouse();
+        }
+        if (holdUse) {
+            minecraft.options.keyUse.setDown(true);
         }
         if (!loading) {
             createWorld(minecraft);
@@ -210,13 +215,15 @@ public final class Gallery {
         String want = System.getenv("ARCEFFECTS_GALLERY");
         String timesEnv = System.getenv().getOrDefault("ARCEFFECTS_TIMES", "night,day");
         List<String> presets = want.equals("all") ? List.copyOf(Catalog.presets().keySet()) : List.of(want.split(","));
-        String times = want.equals("particles") || want.equals("extras") ? "" : timesEnv;
+        String times = want.equals("particles") || want.equals("extras") || want.equals("compare") ? "" : timesEnv;
         List<String> names = presets;
         then(1, () -> {
             server("weather clear", "gamemode spectator @p");
             hide(true);
         });
-        if (want.equals("extras")) {
+        if (want.equals("compare")) {
+            Compare.plan(g);
+        } else if (want.equals("extras")) {
             extras();
         } else if (want.equals("particles")) {
             particlePages();
@@ -384,18 +391,18 @@ public final class Gallery {
         }
     }
 
-    private static void hide(boolean hidden) {
+    static void hide(boolean hidden) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gui.hud.isHidden() != hidden) {
             minecraft.gui.hud.toggle();
         }
     }
 
-    private static void then(int delay, Runnable action) {
+    static void then(int delay, Runnable action) {
         STEPS.add(new Step(delay, action));
     }
 
-    private static void shot(int delay, String name) {
+    static void shot(int delay, String name) {
         then(delay, () -> {
             Minecraft minecraft = Minecraft.getInstance();
             minecraft.gui.hud.getChat().clearMessages(false);
@@ -404,7 +411,7 @@ public final class Gallery {
         });
     }
 
-    private static void server(String... commands) {
+    static void server(String... commands) {
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
         if (server != null) {
             server.execute(() -> {

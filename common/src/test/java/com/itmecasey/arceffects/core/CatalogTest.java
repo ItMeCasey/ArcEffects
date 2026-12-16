@@ -84,6 +84,16 @@ class CatalogTest {
     }
 
     @Test
+    void aBeamCanBeWiderAtItsFarEndAndTakeItsOwnColors() {
+        Spec spec = Catalog.preset("laser").without(Spec.END_GLOW | Spec.SOURCE_GLOW);
+        Canvas plain = draw(spec, POINTS, 8), wide = draw(spec.tune(Tune.NONE.spread(3).colors(0x00FF00, 0x00FF00, 0x00FF00)), POINTS, 8);
+        assertEquals(plain.glow.vertices(), wide.glow.vertices());
+        for (int i = 0; i < wide.glow.vertices() * 7; i += 7) {
+            assertEquals(0f, wide.glow.data()[i + 3], "red in a green beam");
+        }
+    }
+
+    @Test
     void ricochetReflects() {
         Ctx.World wall = (from, to) -> from.x() < 3 && to.x() > 3
                 ? new Ctx.Hit(from.lerp(to, (3 - from.x()) / (to.x() - from.x())), new V(-1, 0, 0)) : null;
