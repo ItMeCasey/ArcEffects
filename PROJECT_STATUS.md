@@ -43,7 +43,6 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Drill and rifle presets, pixel-compared against the real mods on NeoForge 26.3 (w:3)
 - [ ] Port Arc Effects to Arc Driller's other versions and loaders (w:5)
 - [ ] Move Arc Driller onto Arc Effects (w:3)
-- [ ] Move Arc Rifle onto Arc Effects (w:3)
 
 ## Release
 - [ ] Branding and CurseForge listing (w:2)
