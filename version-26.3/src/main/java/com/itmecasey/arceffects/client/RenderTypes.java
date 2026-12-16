@@ -49,4 +49,22 @@ public final class RenderTypes {
 
     private RenderTypes() {
     }
+
+    /**
+     * Adds the pipelines to vanilla's list, so they are compiled with the others. NeoForge does this through an event;
+     * Forge and Fabric have none, so the list is opened by reflection (call it once on the client, before the first frame).
+     */
+    @SuppressWarnings("unchecked")
+    public static void register() {
+        try {
+            java.lang.reflect.Field field = RenderPipelines.class.getDeclaredField("PIPELINES_BY_LOCATION");
+            field.setAccessible(true);
+            java.util.Map<Identifier, RenderPipeline> all = (java.util.Map<Identifier, RenderPipeline>) field.get(null);
+            for (RenderPipeline pipeline : new RenderPipeline[] {GLOW_PIPELINE, SHADE_PIPELINE, SKY_PIPELINE, OCCLUDER_PIPELINE}) {
+                all.put(pipeline.getLocation(), pipeline);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Arc Effects could not add its render pipelines", e);
+        }
+    }
 }

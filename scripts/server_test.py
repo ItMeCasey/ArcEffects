@@ -1,6 +1,7 @@
 """Runs Arc Effects on a real dedicated server with a real client connected, and checks what the client receives.
 
-    python scripts/server_test.py
+    python scripts/server_test.py                # neoforge-26.3
+    python scripts/server_test.py fabric-26.3
 
 The server runs headless from a copy of the project in %TEMP%, and the client runs hidden and muted. Both quit by themselves.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
@@ -14,7 +15,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDER = ROOT / "neoforge-26.3"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "neoforge-26.3"
+FOLDER = ROOT / NAME
 PORT = 8838
 TOOLS = Path.home() / ".claude" / "tools"
 DESKTOP = "AETest"
@@ -35,7 +37,7 @@ eula = find_eula()
 shutil.rmtree(WORK, ignore_errors=True)
 skip = shutil.ignore_patterns(".git", "build", ".gradle", "run", "art", "sound-review", "__pycache__")
 shutil.copytree(ROOT, WORK, ignore=skip)
-run = WORK / "neoforge-26.3" / "run"
+run = WORK / NAME / "run"
 run.mkdir(parents=True)
 shutil.copy(eula, run / "eula.txt")
 (run / "server.properties").write_text(
@@ -55,7 +57,7 @@ slot = (TOOLS / "gradle-slot.sh").as_posix()
 server_log = WORK / "server-out.txt"
 out = open(server_log, "w")
 env = dict(os.environ, ARCEFFECTS_NETTEST="server")
-server = subprocess.Popen([bash, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=WORK / "neoforge-26.3",
+server = subprocess.Popen([bash, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=WORK / NAME,
                           env=env, stdout=out, stderr=subprocess.STDOUT)
 
 
@@ -70,6 +72,10 @@ try:
     while time.time() < deadline:
         time.sleep(3)
         served = server_log.read_text(errors="replace")
+        # Fabric's dev server says little on stdout, so its own log is read too
+        latest = run / "logs" / "latest.log"
+        if latest.exists():
+            served += latest.read_text(errors="replace")
         if "NETTEST server ready" in served:
             break
         if server.poll() is not None:
@@ -79,13 +85,19 @@ try:
     else:
         sys.exit("The server never became ready")
     print("server is up")
-    if LOG.exists():
-        LOG.unlink()
+    launcher("-Kill")  # a client left over from an interrupted run holds the log open
+    for _ in range(10):
+        try:
+            LOG.unlink(missing_ok=True)
+            break
+        except PermissionError:
+            time.sleep(3)
     gradle = f'"{bash}" "{slot}" ./gradlew'
     command = f'cd /d "{FOLDER}" && set "ARCEFFECTS_NETTEST=127.0.0.1:{PORT}"&& {gradle} runClient -PdevTools --no-daemon'
     launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)
     launched = True
-    deadline = time.time() + 600
+    # generous: the client may have to wait for a Gradle slot before it even starts
+    deadline = time.time() + 5400
     while time.time() < deadline:
         time.sleep(3)
         text = LOG.read_text(encoding="utf-8", errors="replace") if LOG.exists() else ""

@@ -16,6 +16,20 @@ public final class ArcEffectsMod {
     private ArcEffectsMod() {
     }
 
+    /** Starts the dev checks when the build has them (-PdevTools) and they were asked for. */
+    public static void dev(boolean client) {
+        String name = System.getenv("ARCEFFECTS_NETTEST") != null ? (client ? "NetTestClient" : "NetTestServer")
+                : client && System.getenv("ARCEFFECTS_GALLERY") != null ? "Gallery" : null;
+        if (name == null) {
+            return;
+        }
+        try {
+            Class.forName("com.itmecasey.arceffects.dev." + name).getMethod("install").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public static void init() {
         com.itmecasey.arceffects.server.Lasting.install();
         BarelyCorePayloads.playToClient(PlayPayload.TYPE, PlayPayload.CODEC, (payload, player) -> EffectManager.play(payload));

@@ -16,6 +16,19 @@ public final class ArcEffectsClient {
     private ArcEffectsClient() {
     }
 
+    /** For the loaders' client entry points. */
+    public static void init() {
+        com.itmecasey.barelycore.api.client.BarelyCoreClient.tick(ArcParticles::tick);
+    }
+
+    /** The client commands, as two-word names and what they do, for a loader to register its own way. */
+    public static void commands(java.util.function.BiConsumer<String[], Runnable> register) {
+        register.accept(new String[] {"arcparticles", "on"}, () -> ArcParticles.setEnabled(true));
+        register.accept(new String[] {"arcparticles", "off"}, () -> ArcParticles.setEnabled(false));
+        register.accept(new String[] {"arcclouds", "off"}, ArcClouds::off);
+        com.itmecasey.arceffects.core.Clouds.PRESETS.forEach((name, style) -> register.accept(new String[] {"arcclouds", name}, () -> ArcClouds.set(style)));
+    }
+
     /** Starts the effect under this id, or changes it in place if it is already showing. Cheap enough to call every tick. */
     public static void show(UUID id, ArcEffects.Builder effect) {
         PlayPayload built = effect.message();

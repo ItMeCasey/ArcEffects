@@ -18,9 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import com.itmecasey.barelycore.api.event.BarelyCoreEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,15 +35,15 @@ public final class NetTestServer {
     }
 
     public static void install() {
-        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> event.getDispatcher().register(Commands.literal("arcfxtest")
+        BarelyCoreEvents.commands((dispatcher, access) -> dispatcher.register(Commands.literal("arcfxtest")
                 .then(Commands.argument("case", StringArgumentType.word()).executes(context -> {
                     run(context.getSource().getServer(), context.getSource().getPlayer(), StringArgumentType.getString(context, "case"));
                     return 1;
                 }))));
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> {
+        BarelyCoreEvents.serverTick(server -> {
             // an endless effect that starts before anybody has joined, the way a lit campfire in the world would
             if (++ticks == 40) {
-                ServerLevel level = event.getServer().overworld();
+                ServerLevel level = server.overworld();
                 campfire = ArcEffects.preset("campfire").at(new Vec3(3.5, ground(level) + 0.3, 5.5)).play(level);
                 LOGGER.info("NETTEST server ready");
             }

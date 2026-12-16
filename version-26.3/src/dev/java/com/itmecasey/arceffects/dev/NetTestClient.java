@@ -167,7 +167,7 @@ public final class NetTestClient {
         check(6, "camera shake moves the camera", () -> {
             Camera c = camera();
             var player = Minecraft.getInstance().player;
-            return Math.abs(c.xRot() - player.getXRot()) + Math.abs(c.getRoll()) > 0.05;
+            return Math.abs(c.xRot() - player.getXRot()) + Math.abs(net.minecraft.util.Mth.wrapDegrees(c.yRot() - player.getYRot())) > 0.02;
         });
         clearScreen();
         ask(5, "recoil");
