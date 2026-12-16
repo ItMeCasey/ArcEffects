@@ -1,7 +1,4 @@
 name: release
-
-# A tag such as v2026.12.1 builds the module at that version, makes a GitHub prerelease and uploads to CurseForge as a beta.
-# A manual run only builds, unless "publish" is ticked. Modrinth is deliberately not part of this.
 on:
   push:
     tags: ['v*']
@@ -17,104 +14,17 @@ on:
         type: boolean
         default: false
       dry_run:
-        description: Check the CurseForge game version ids and print the upload plan, uploading nothing
+        description: Print the CurseForge upload plan, uploading nothing
         type: boolean
         default: false
-
 permissions:
   contents: write
-
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      any: ${{ steps.plan.outputs.any }}
-    steps:
-      - uses: actions/checkout@v5
-      - id: plan
-        run: python3 .github/scripts/plan_matrix.py release --tag "${GITHUB_REF_NAME}"
-
-  build:
-    needs: plan
-    if: needs.plan.outputs.any == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      # Maven Central answers 429 when all 17 start at once
-      max-parallel: 3
-      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
-    env:
-      IMC_MAVEN_USER: ${{ secrets.IMC_MAVEN_USER }}
-      IMC_MAVEN_PASSWORD: ${{ secrets.IMC_MAVEN_PASSWORD }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
-      - name: Check the version
-        run: |
-          version=$(sed -n 's/^mod_version=//p' ${{ matrix.module }}/gradle.properties)
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
-            echo "the tag is ${GITHUB_REF_NAME} but the module is at $version"; exit 1
-          fi
-      - name: Build and unit tests
-        working-directory: ${{ matrix.module }}
-        run: |
-          chmod +x gradlew
-          for attempt in 1 2 3 4; do
-            ./gradlew build --no-daemon && break
-            [ "$attempt" = 4 ] && exit 1
-            sleep $((attempt * 60))
-          done
-          mkdir -p ../dist
-          cp build/libs/arceffects-*.jar ../dist/
-      - uses: actions/upload-artifact@v5
-        with:
-          name: jar-${{ matrix.module }}
-          path: dist/*.jar
-
-  publish:
-    needs: [plan, build]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/download-artifact@v5
-        with:
-          pattern: jar-*
-          path: dist
-          merge-multiple: true
-      - name: The release jars hold no development tools
-        run: |
-          for jar in dist/*.jar; do
-            if unzip -l "$jar" | grep -E "/dev/|SelfTest"; then echo "dev files in $jar"; exit 1; fi
-          done
-      - name: Write the release notes
-        run: |
-          previous=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_SHA}^" 2>/dev/null || true)
-          {
-            echo "A visual effects library for Minecraft mods. Needs Barely Core."
-            echo
-            echo "Changes:"
-            if [ -n "$previous" ]; then git log --no-merges --pretty='format:- %s' "$previous..${GITHUB_SHA}"; else echo "- First release"; fi
-            echo
-          } > notes.md
-          cat notes.md
-      - name: GitHub release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          gh release create "${GITHUB_REF_NAME}" dist/*.jar --title "Arc Effects ${version}" --notes-file notes.md --prerelease
-      - name: Upload to CurseForge
-        if: github.ref_type == 'tag' || inputs.publish || inputs.dry_run
-        env:
-          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: |
-          version=$(ls dist/*.jar | head -1 | sed -E 's/.*-([0-9.]+)\.jar/\1/')
-          python3 .github/scripts/publish_curseforge.py --jar dist/*.jar --version "$version" \
-            --changelog-file notes.md --release-type "${{ inputs.release_type || 'beta' }}" ${{ inputs.dry_run && '--dry-run' || '' }}
+  ci:
+    uses: ItMeCasey/mod-ci/.github/workflows/release.yml@v2026.12.3
+    with:
+      ci_ref: v2026.12.3
+      release_type: ${{ inputs.release_type || 'beta' }}
+      publish: ${{ inputs.publish || false }}
+      dry_run: ${{ inputs.dry_run || false }}
+    secrets: inherit

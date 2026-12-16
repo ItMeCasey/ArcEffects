@@ -1,0 +1,15 @@
+{
+  "id": "arceffects",
+  "name": "Arc Effects",
+  "curseforge": {
+    "project_id": 1878615,
+    "requires": [
+      "barely-core"
+    ],
+    "requires_by_loader": {
+      "fabric": [
+        "fabric-api"
+      ]
+    }
+  }
+}
