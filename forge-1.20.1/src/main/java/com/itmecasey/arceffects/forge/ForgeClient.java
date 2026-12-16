@@ -3,7 +3,6 @@ package com.itmecasey.arceffects.forge;
 import com.itmecasey.arceffects.client.ArcEffectsClient;
 import com.itmecasey.arceffects.client.EffectManager;
 import com.itmecasey.arceffects.client.ScreenFx;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.brigadier.Command;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
@@ -23,7 +22,8 @@ final class ForgeClient {
         ArcEffectsClient.init();
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-                EffectManager.submit(new PoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(), event.getCamera().getPosition(),
+                // on this version the camera's rotation is in the event's pose stack
+                EffectManager.submit(event.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(), event.getCamera().getPosition(),
                         event.getPartialTick());
             }
         });

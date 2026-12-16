@@ -30,14 +30,12 @@ class CatalogTest {
     @Test
     void quadsAreWoundOnceTowardTheCamera() {
         V a = new V(-1, -1, -5), b = new V(1, -1, -5), c = new V(1, 1, -5), d = new V(-1, 1, -5);
-        Canvas front = new Canvas(V.ZERO), back = new Canvas(V.ZERO), folded = new Canvas(V.ZERO), both = new Canvas(V.ZERO, false);
+        Canvas front = new Canvas(V.ZERO), back = new Canvas(V.ZERO), folded = new Canvas(V.ZERO);
         front.face(a, b, c, d, 0xFFFFFF, 1, 1, 1, 1);
         back.face(d, c, b, a, 0xFFFFFF, 1, 1, 1, 1);
-        both.face(a, b, c, d, 0xFFFFFF, 1, 1, 1, 1);
         folded.face(a, b, c, new V(2, -2, -5), 0xFFFFFF, 1, 1, 1, 1);
         assertEquals(4, front.glow.vertices());
         assertArrayEquals(java.util.Arrays.copyOf(front.glow.data(), 28), java.util.Arrays.copyOf(back.glow.data(), 28));
-        assertEquals(8, both.glow.vertices());
         assertEquals(8, folded.glow.vertices());
     }
 

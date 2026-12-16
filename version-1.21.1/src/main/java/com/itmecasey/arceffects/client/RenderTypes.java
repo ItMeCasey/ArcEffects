@@ -30,7 +30,7 @@ public final class RenderTypes {
                     .setShaderState(kind == 0 ? POSITION_COLOR_SHADER : RENDERTYPE_LIGHTNING_SHADER)
                     .setTransparencyState(kind == 2 ? LIGHTNING_TRANSPARENCY : TRANSLUCENT_TRANSPARENCY)
                     .setWriteMaskState(kind == 3 ? DEPTH_WRITE : COLOR_WRITE)
-                    .setCullState(kind == 0 ? CULL : NO_CULL)
+                    .setCullState(CULL)
                     .setOutputState(WEATHER_TARGET);
             return RenderType.create("arceffects_" + name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, kind < 2,
                     state.createCompositeState(false));

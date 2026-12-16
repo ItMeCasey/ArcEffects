@@ -67,16 +67,8 @@ public final class Canvas {
     public final Buffer sky = new Buffer();
     private final V camera;
 
-    private final boolean culled;
-
     public Canvas(V camera) {
-        this(camera, true);
-    }
-
-    /** {@code culled}: false for render types that draw both sides of a face, which get every quad in both windings. */
-    public Canvas(V camera, boolean culled) {
         this.camera = camera;
-        this.culled = culled;
     }
 
     public V camera() {
@@ -89,11 +81,7 @@ public final class Canvas {
         }
         // the pipelines cull back faces, so the quad is wound toward the camera (the origin here). Only a quad folded so
         // that its two triangles face opposite ways needs both windings
-        double one = culled ? facing(a, b, c) : 0, two = culled ? facing(c, d, a) : 0;
-        if (!culled) {
-            one = 1;
-            two = -1;
-        }
+        double one = facing(a, b, c), two = facing(c, d, a);
         if (one >= 0 || two >= 0) {
             out.put(a, ca, aa);
             out.put(b, cb, ab);

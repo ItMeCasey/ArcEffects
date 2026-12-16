@@ -130,7 +130,7 @@ public final class EffectManager {
         }
         reset(now);
         long tick = now.getGameTime();
-        Canvas canvas = new Canvas(v(camera), false); // this version's effect render types do not cull
+        Canvas canvas = new Canvas(v(camera));
         Ctx.World world = (from, to) -> clip(now, from, to);
         for (Iterator<Active> it = ACTIVE.iterator(); it.hasNext();) {
             Active active = it.next();
