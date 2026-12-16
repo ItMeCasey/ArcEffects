@@ -24,6 +24,16 @@ public final class RenderTypes {
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
+    /** Like the shade, without fog, or generated clouds would vanish a few chunks away. */
+    public static final RenderPipeline SKY_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/sky"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(true)
+            .build();
+    public static final RenderType SKY = RenderType.create("arceffects_sky",
+            RenderSetup.builder(SKY_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).sortOnUpload().createRenderSetup());
+
     public static final RenderPipeline OCCLUDER_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/occluder"))
             .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))

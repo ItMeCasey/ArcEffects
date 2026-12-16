@@ -22,7 +22,7 @@ class CatalogTest {
             int most = 0;
             for (double age = 1; age < 60; age += 1.7) {
                 Canvas g = draw(spec, POINTS, age);
-                most = Math.max(most, g.glow.vertices());
+                most = Math.max(most, g.glow.vertices() + g.shade.vertices());
                 for (Canvas.Buffer b : List.of(g.glow, g.shade)) {
                     assertEquals(0, b.vertices() % 4, name);
                     for (int i = 0; i < b.vertices() * 7; i++) {
@@ -56,6 +56,31 @@ class CatalogTest {
         List<V> path = Paths.jag(V.ZERO, new V(5, 0, 0), 0.3, 5, new java.util.Random(1));
         assertEquals(V.ZERO, path.get(0));
         assertEquals(new V(5, 0, 0), path.get(path.size() - 1));
+    }
+
+    @Test
+    void flamesKeepTheColorTheyAreGiven() {
+        for (int c : new int[] {Colors.flameDeep(0x2070FF), Colors.flameLight(0x2070FF, 0xFFE060, 0.6), Colors.flameWhite(0x2070FF, 0xFFF6C0)}) {
+            assertTrue((c & 255) > (c >> 16 & 255), "blue fire turned warm: " + Integer.toHexString(c));
+        }
+        int orange = Colors.flameLight(0xFF6A10, 0xFFE060, 0.6);
+        assertTrue((orange >> 8 & 255) > 0xA0 && (orange & 255) < 0x80, "orange fire lost its yellow");
+    }
+
+    @Test
+    void everyParticleTypeDraws() {
+        Motes.TYPES.forEach((id, type) -> {
+            Motes motes = new Motes();
+            motes.add(type, new V(0, 1, 4), new V(0.02, 0.03, 0), -1, 1, null);
+            motes.tick((x, y, z) -> false);
+            motes.tick((x, y, z) -> false);
+            Canvas g = new Canvas(V.ZERO);
+            motes.draw(g, 0.5f);
+            assertTrue(g.glow.vertices() + g.shade.vertices() > 0, id + " drew nothing");
+            for (int i = 0; i < g.glow.vertices() * 7; i++) {
+                assertTrue(Float.isFinite(g.glow.data()[i]), id);
+            }
+        });
     }
 
     @Test

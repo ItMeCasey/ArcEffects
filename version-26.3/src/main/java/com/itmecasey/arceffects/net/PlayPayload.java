@@ -29,6 +29,8 @@ public record PlayPayload(UUID id, Spec spec, List<Anchor> anchors) implements C
         buf.writeFloat(s.speed());
         buf.writeVarInt(s.count());
         buf.writeVarInt(s.life());
+        buf.writeFloat(s.light());
+        buf.writeUtf(s.sound(), 128);
         int n = Math.min(MAX_ANCHORS, p.anchors.size());
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) {
@@ -37,7 +39,7 @@ public record PlayPayload(UUID id, Spec spec, List<Anchor> anchors) implements C
     }, buf -> {
         UUID id = buf.readUUID();
         Spec spec = new Spec(buf.readUtf(64), buf.readUtf(64), buf.readUtf(64), buf.readVarInt(), buf.readInt(), buf.readFloat(),
-                buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt());
+                buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readVarInt(), buf.readFloat(), buf.readUtf(128));
         int n = Math.min(MAX_ANCHORS, buf.readVarInt());
         List<Anchor> anchors = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {

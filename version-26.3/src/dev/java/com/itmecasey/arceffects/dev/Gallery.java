@@ -11,6 +11,13 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import com.itmecasey.arceffects.client.ArcParticles;
+import com.itmecasey.arceffects.client.ArcClouds;
+import com.itmecasey.arceffects.core.Clouds;
+import com.itmecasey.arceffects.core.Motes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -114,6 +121,17 @@ public final class Gallery {
             case "orbs", "bezier", "drain" -> List.of(p(4, 1, 6), p(-4, 1, 6));
             case "fire", "water" -> List.of(p(4.5, 2.7, 6), p(-4.5, 2.7, 6));
             case "flamethrower" -> List.of(p(6.5, 1.2, 7), p(-5.5, 2.9, 7));
+            case "candle" -> List.of(p(0.5, 0.45, 3.5));
+            case "torch" -> List.of(p(0.5, 1.02, 3.5));
+            case "campfire" -> List.of(p(0.5, 0.3, 4.5));
+            case "bonfire" -> List.of(p(0.5, 0.98, 6.5));
+            case "explosion", "water_explosion" -> List.of(p(0.5, 0, 9));
+            case "mushroom" -> List.of(p(0.5, 0, 17));
+            case "bullet", "pulse" -> List.of(p(5.5, 1.6, 6), p(-5, 1.6, 6));
+            case "hit_marker" -> List.of(p(0.5, 1.6, 5));
+            case "lightning_strike" -> List.of(p(0.5, 0, 52));
+            case "tornado" -> List.of(p(0.5, 0, 48));
+            case "smoke_column" -> List.of(p(-2, 0, 32));
             case "tether" -> List.of(p(4, 2.6, 6), p(-4, 2.6, 6));
             case "shockwave", "scorch", "ground_crawl", "pillar" -> List.of(p(0.5, 0, 7));
             case "vortex" -> List.of(p(0.5, 0, 6));
@@ -156,6 +174,15 @@ public final class Gallery {
             case "crackle", "orbit" -> "1.7 " + (g + 0.3) + " 1.2 25 8";
             case "outline_arcs", "dissolve", "materialize" -> "1.9 " + (g + 0.3) + " 2 34 24";
             case "charge_up" -> "0.5 " + (g + 0.1) + " 1 0 0";
+            case "candle" -> "0.5 " + (g - 0.82) + " 2.55 0 12";
+            case "torch" -> "0.5 " + (g - 0.1) + " 1.6 0 6";
+            case "campfire" -> "0.5 " + (g - 0.1) + " 1.5 0 12";
+            case "bonfire" -> "0.5 " + (g + 1.0) + " 0 0 4";
+            case "explosion", "water_explosion" -> "0.5 " + (g + 1.2) + " -0.5 0 -2";
+            case "mushroom" -> "0.5 " + (g + 2.5) + " -3 0 -12";
+            case "lightning_strike" -> "0.5 " + (g + 2.5) + " -2 0 -21";
+            case "tornado" -> "0.5 " + (g + 2.5) + " -2 0 -14";
+            case "smoke_column" -> "0.5 " + (g + 2.5) + " -2 0 -12";
             case "tractor" -> "-6.5 " + (g + 0.9) + " 1.5 -42 3";
             case "ricochet" -> "0.5 " + (g + 4.2) + " -2 0 28";
             default -> "0.5 " + (g + 0.4) + " -0.2 0 0";
@@ -169,6 +196,10 @@ public final class Gallery {
             case "ricochet" -> server("fill -8 " + g + " 10 8 " + (g + 3) + " 10 stone_bricks");
             case "crackle", "orbit" -> server("summon zombie 0.5 " + g + " 4 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[200f,0f],equipment:{head:{id:\"minecraft:leather_helmet\"}}}");
             case "outline_arcs" -> server("setblock 0 " + g + " 4 crafting_table");
+            case "candle" -> server("setblock 0 " + g + " 3 candle");
+            case "torch" -> server("setblock 0 " + g + " 3 oak_fence");
+            case "campfire" -> server("setblock 0 " + g + " 4 campfire[lit=false]");
+            case "bonfire" -> server("fill -1 " + g + " 5 1 " + g + " 7 oak_log[axis=x]");
             case "dissolve" -> server("setblock 0 " + g + " 4 amethyst_block");
             case "ground_crawl" -> server("fill -3 " + g + " 9 -2 " + g + " 10 stone", "fill 3 " + g + " 5 4 " + g + " 6 stone");
             default -> { }
@@ -177,30 +208,40 @@ public final class Gallery {
 
     private static void plan() {
         String want = System.getenv("ARCEFFECTS_GALLERY");
-        String times = System.getenv().getOrDefault("ARCEFFECTS_TIMES", "night,day");
-        List<String> names = want.equals("all") ? List.copyOf(Catalog.presets().keySet()) : List.of(want.split(","));
+        String timesEnv = System.getenv().getOrDefault("ARCEFFECTS_TIMES", "night,day");
+        List<String> presets = want.equals("all") ? List.copyOf(Catalog.presets().keySet()) : List.of(want.split(","));
+        String times = want.equals("particles") || want.equals("extras") ? "" : timesEnv;
+        List<String> names = presets;
         then(1, () -> {
             server("weather clear", "gamemode spectator @p");
             hide(true);
         });
-        for (String time : times.split(",")) {
+        if (want.equals("extras")) {
+            extras();
+        } else if (want.equals("particles")) {
+            particlePages();
+        }
+        for (String time : times.isEmpty() ? new String[0] : times.split(",")) {
             then(5, () -> server("time set " + (time.equals("day") ? "noon" : "midnight")));
             for (String name : names) {
-                if (name.startsWith("fp_") || name.equals("flash")) {
+                if (name.startsWith("fp_") || name.equals("flash") || name.equals("crosshair_hit")) {
                     continue;
                 }
                 then(2, () -> {
                     EffectManager.clear();
-                    props(name);
-                    frame(name);
+                    props(base(name));
+                    frame(base(name));
                 });
                 // long enough for the poof of the previous scene's mobs to clear
                 then(45, () -> {
-                    var builder = ArcEffects.preset(name);
-                    anchors(name).forEach(builder::to);
+                    var builder = ArcEffects.preset(base(name));
+                    if (name.contains("@")) {
+                        builder.color(Integer.parseInt(name.substring(name.indexOf('@') + 1).split("~")[0], 16));
+                    }
+                    anchors(base(name)).forEach(builder::to);
                     EffectManager.play(builder.message());
                 });
-                shot(ageFor(name), time + "_" + name);
+                shot(name.contains("~") ? Integer.parseInt(name.substring(name.indexOf('~') + 1)) : ageFor(base(name)), time + "_" + name);
             }
             for (String name : names) {
                 if (name.startsWith("fp_")) {
@@ -220,6 +261,18 @@ public final class Gallery {
                         hide(true);
                         server("gamemode spectator @p");
                     });
+                } else if (name.equals("crosshair_hit")) {
+                    then(2, () -> {
+                        EffectManager.clear();
+                        hide(false);
+                        server("kill @e[type=!player]", "gamemode creative @p", "clear @p", "tp @p 0.5 " + g + " -0.5 0 3");
+                    });
+                    then(220, () -> ScreenFx.add(new ScreenPayload(ScreenPayload.HIT_MARKER, 0, 40, 0xFF3030)));
+                    shot(8, time + "_crosshair_hit");
+                    then(45, () -> {
+                        hide(true);
+                        server("gamemode spectator @p");
+                    });
                 } else if (name.equals("flash")) {
                     then(2, () -> {
                         EffectManager.clear();
@@ -236,6 +289,99 @@ public final class Gallery {
             LOGGER.info("ARCEFFECTS-GALLERY done");
             Minecraft.getInstance().stop();
         });
+    }
+
+    /** "fire@2070FF" is the fire preset in that color. */
+    private static String base(String name) {
+        return name.split("[@~]")[0];
+    }
+
+    /**
+     * Every replaced particle, twelve to a frame in name order, left to right and top to bottom. Plain particle types are
+     * spawned through the level, which also proves the mixin takes them; ones that need options are added directly.
+     */
+    private static void particlePages() {
+        List<String> ids = Motes.TYPES.keySet().stream().sorted().toList();
+        then(5, () -> {
+            server("time set midnight");
+            ArcParticles.setEnabled(true);
+            server("kill @e[type=!player]", "tp @p 0.5 " + g + " -0.6 0 0");
+        });
+        for (int start = 0; start < ids.size(); start += 12) {
+            List<String> page = ids.subList(start, Math.min(ids.size(), start + 12));
+            LOGGER.info("ARCEFFECTS page {} = {}", start / 12, page);
+            then(2, ArcParticles::clear);
+            for (int frame = 0; frame < 9; frame++) {
+                then(frame == 0 ? 25 : 4, () -> {
+                    for (int i = 0; i < page.size(); i++) {
+                        spawn(page.get(i), 3.9 - (i % 4) * 2.6, g + 3.45 - (i / 4) * 1.55, 4.6);
+                    }
+                });
+            }
+            shot(3, String.format("particles_%02d", start / 12));
+        }
+    }
+
+    private static void spawn(String id, double x, double y, double z) {
+        var type = BuiltInRegistries.PARTICLE_TYPE.getValue(Identifier.withDefaultNamespace(id));
+        var random = Minecraft.getInstance().level.getRandom();
+        double px = x + (random.nextDouble() - 0.5) * 0.7, py = y + (random.nextDouble() - 0.5) * 0.5;
+        if (type instanceof SimpleParticleType simple) {
+            switch (id) {
+                case "portal", "enchant", "nautilus", "vault_connection", "ominous_spawning" ->
+                        Minecraft.getInstance().level.addParticle(simple, x, y, z, px - x + 0.8, py - y + 0.5, 0);
+                default -> Minecraft.getInstance().level.addParticle(simple, px, py, z, 0, 0, 0);
+            }
+        } else {
+            ArcParticles.sample(id, px, py, z);
+        }
+    }
+
+    /** Each cloud style, the weather response, and a few effects with their light on. */
+    private static void extras() {
+        record Sky(String name, String style, String time, String weather, int settle) {
+        }
+        List<Sky> skies = List.of(new Sky("1_fluffy", "fluffy", "noon", "clear", 40), new Sky("2_overcast", "overcast", "noon", "clear", 30),
+                new Sky("3_sunset", "sunset", "12300", "clear", 30), new Sky("4_swirl", "swirl", "noon", "clear", 30),
+                new Sky("5_fluffy_rain", "fluffy", "noon", "rain", 160), new Sky("6_storm_thunder", "storm", "noon", "thunder", 160));
+        then(5, () -> {
+            ArcClouds.off();
+            server("time set noon", "weather clear", "tp @p 0.5 " + (g + 40) + " 0.5 25 -16");
+        });
+        then(150, () -> LOGGER.info("ARCEFFECTS-COST baseline, vanilla clouds, {} fps", Minecraft.getInstance().getFps()));
+        for (Sky sky : skies) {
+            then(5, () -> {
+                ArcClouds.set(Clouds.PRESETS.get(sky.style));
+                server("time set " + sky.time, "weather " + sky.weather, "tp @p 0.5 " + (g + 40) + " 0.5 25 -16");
+            });
+            then(sky.settle - 1, ArcClouds::takeAverageMillis);
+            then(60, () -> LOGGER.info("ARCEFFECTS-COST {} build {} ms/frame, {} fps", sky.name,
+                    String.format("%.2f", ArcClouds.takeAverageMillis()), Minecraft.getInstance().getFps()));
+            shot(1, "extra_clouds_" + sky.name);
+        }
+        then(2, () -> {
+            ArcClouds.off();
+            server("time set midnight", "weather clear");
+        });
+        record Lit(String name, String preset, double x, double y, double z, float light) {
+        }
+        List<Lit> lits = List.of(new Lit("7_campfire", "campfire", 0.5, 1.3, 6.5, 9), new Lit("8_campfire_blue", "campfire@2070FF", 0.5, 1.3, 6.5, 9),
+                new Lit("9a_orbit_off", "portal", 0.5, 2.6, 6.5, 0), new Lit("9b_orbit_on", "portal", 0.5, 2.6, 6.5, 9));
+        for (Lit lit : lits) {
+            then(5, () -> {
+                EffectManager.clear();
+                server("kill @e[type=!player]", "fill -8 " + g + " 2 9 " + (g + 6) + " 14 air", "fill -7 " + g + " 11 8 " + (g + 5) + " 11 stone",
+                        "fill 0 " + g + " 6 0 " + g + " 6 stone", "tp @p 0.5 " + (g + 1.2) + " -0.5 0 12");
+            });
+            then(70, () -> {
+                var builder = ArcEffects.preset(base(lit.preset)).to(p(lit.x, lit.y, lit.z)).light(lit.light);
+                if (lit.preset.contains("@")) {
+                    builder.color(Integer.parseInt(lit.preset.split("@")[1], 16));
+                }
+                EffectManager.play(builder.message());
+            });
+            shot(15, "extra_light_" + lit.name);
+        }
     }
 
     private static void hide(boolean hidden) {

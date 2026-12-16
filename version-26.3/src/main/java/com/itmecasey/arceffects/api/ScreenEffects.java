@@ -21,6 +21,18 @@ public final class ScreenEffects {
         BarelyCorePayloads.sendToPlayer(player, new ScreenPayload(ScreenPayload.FOV, degrees, ticks, 0));
     }
 
+    /** What a shot landed on, which picks the hit marker's sound. */
+    public enum Surface { FLESH, CLOTH, METAL, SHIELD }
+
+    /** The X around the crosshair that says a shot landed. */
+    public static void hitMarker(ServerPlayer player, int rgb) {
+        hitMarker(player, rgb, Surface.FLESH);
+    }
+
+    public static void hitMarker(ServerPlayer player, int rgb, Surface surface) {
+        BarelyCorePayloads.sendToPlayer(player, new ScreenPayload(ScreenPayload.HIT_MARKER, surface.ordinal(), 9, rgb));
+    }
+
     public static void flash(ServerPlayer player, int rgb, float amount, int ticks) {
         BarelyCorePayloads.sendToPlayer(player, new ScreenPayload(ScreenPayload.FLASH, amount, ticks, rgb));
     }

@@ -11,7 +11,12 @@ package com.itmecasey.arceffects.core;
  * @param count strands, arms, orbs or bolts; 0 picks the effect's own default
  */
 public record Spec(String effect, String path, String style, int mods, int color, float width, float radius,
-                   float intensity, float speed, int count, int life) {
+                   float intensity, float speed, int count, int life, float light, String sound) {
+    public Spec(String effect, String path, String style, int mods, int color, float width, float radius,
+                float intensity, float speed, int count, int life) {
+        this(effect, path, style, mods, color, width, radius, intensity, speed, count, life, 0, effect.equals("beam") ? style : effect);
+    }
+
     public static final int END_GLOW = 1, SOURCE_GLOW = 2, SPARKS = 4, FLICKER = 8, PULSE = 16, ORBS = 32, DRAW_ON = 64;
 
     public static Spec beam(String path, String style, int color) {
@@ -27,38 +32,48 @@ public record Spec(String effect, String path, String style, int mods, int color
     }
 
     public Spec with(int mod) {
-        return new Spec(effect, path, style, mods | mod, color, width, radius, intensity, speed, count, life);
+        return new Spec(effect, path, style, mods | mod, color, width, radius, intensity, speed, count, life, light, sound);
     }
 
     public Spec without(int mod) {
-        return new Spec(effect, path, style, mods & ~mod, color, width, radius, intensity, speed, count, life);
+        return new Spec(effect, path, style, mods & ~mod, color, width, radius, intensity, speed, count, life, light, sound);
     }
 
     public Spec color(int v) {
-        return new Spec(effect, path, style, mods, v, width, radius, intensity, speed, count, life);
+        return new Spec(effect, path, style, mods, v, width, radius, intensity, speed, count, life, light, sound);
     }
 
     public Spec width(float v) {
-        return new Spec(effect, path, style, mods, color, v, radius, intensity, speed, count, life);
+        return new Spec(effect, path, style, mods, color, v, radius, intensity, speed, count, life, light, sound);
     }
 
     public Spec radius(float v) {
-        return new Spec(effect, path, style, mods, color, width, v, intensity, speed, count, life);
+        return new Spec(effect, path, style, mods, color, width, v, intensity, speed, count, life, light, sound);
     }
 
     public Spec intensity(float v) {
-        return new Spec(effect, path, style, mods, color, width, radius, v, speed, count, life);
+        return new Spec(effect, path, style, mods, color, width, radius, v, speed, count, life, light, sound);
     }
 
     public Spec speed(float v) {
-        return new Spec(effect, path, style, mods, color, width, radius, intensity, v, count, life);
+        return new Spec(effect, path, style, mods, color, width, radius, intensity, v, count, life, light, sound);
     }
 
     public Spec count(int v) {
-        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, v, life);
+        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, v, life, light, sound);
+    }
+
+    /** How far the effect lights up the blocks around it, in blocks. 0 is off. */
+    public Spec light(float v) {
+        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, count, life, v, sound);
+    }
+
+    /** Which sound plays with the effect, by name; empty for none. */
+    public Spec sound(String v) {
+        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, count, life, light, v);
     }
 
     public Spec life(int v) {
-        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, count, v);
+        return new Spec(effect, path, style, mods, color, width, radius, intensity, speed, count, v, light, sound);
     }
 }

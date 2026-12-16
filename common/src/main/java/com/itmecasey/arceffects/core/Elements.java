@@ -32,7 +32,7 @@ final class Elements {
             return;
         }
         int color = c.color();
-        int red = Colors.mix(color, 0xC00800, 0.6), yellow = Colors.mix(color, 0xFFE060, 0.6);
+        int red = Colors.flameDeep(color), yellow = Colors.flameLight(color, 0xFFE060, 0.6);
         g.line(g.shade, path, t -> 0.34 * w, red, t -> a * 0.62);
         g.line(g.shade, path, t -> 0.15 * w, color, t -> a * 0.85);
         g.line(g.glow, path, t -> 0.42 * w * (0.88 + 0.12 * Math.sin(t * len * 2.1 - time * 0.7)), red, t -> a * 0.5);
@@ -98,7 +98,7 @@ final class Elements {
         V u = dir.side(), v = dir.cross(u);
         double travel = 10 + len * 1.25;
         double reach = Ctx.smooth(c.age() / (travel * 0.6));
-        int color = c.color(), red = Colors.mix(color, 0xA01000, 0.6), yellow = Colors.mix(color, 0xFFD040, 0.72);
+        int color = c.color(), red = Colors.flameDeep(color), yellow = Colors.flameLight(color, 0xFFD040, 0.72);
 
         int puffs = (int) Math.min(260, 70 + len * 16);
         for (int i = 0; i < puffs; i++) {
@@ -117,7 +117,7 @@ final class Elements {
             double size = (0.07 + spread * (0.75 + 0.6 * r.nextDouble())) * (0.85 + 0.15 * w);
             double phase = r.nextDouble() * 6 + p * (r.nextBoolean() ? 5 : -5);
             double heat = p + (r.nextDouble() - 0.5) * 0.3;
-            int inner = heat < 0.3 ? Colors.mix(0xFFF6C0, yellow, Math.max(0, heat) / 0.3) : Colors.mix(yellow, color, Math.min(1, (heat - 0.3) / 0.5));
+            int inner = heat < 0.3 ? Colors.mix(Colors.flameWhite(color, 0xFFF6C0), yellow, Math.max(0, heat) / 0.3) : Colors.mix(yellow, color, Math.min(1, (heat - 0.3) / 0.5));
             int outer = Colors.mix(color, red, Math.min(1, Math.max(0, heat)));
             double vis = a * Ctx.smooth(p / 0.04) * Ctx.smooth((1 - p) / 0.25);
             g.puff(g.shade, at, size, inner, outer, vis * 0.82, phase);
@@ -135,7 +135,7 @@ final class Elements {
         }
         g.line(g.glow, jet, s -> (0.07 + 0.2 * s * len * 0.1) * w, color, s -> a * 0.7 * (1 - s));
         g.line(g.glow, jet, s -> (0.04 + 0.1 * s * len * 0.1) * w, yellow, s -> a * 0.9 * (1 - s));
-        g.line(g.glow, jet, s -> 0.022 * w, 0xFFFDE8, s -> a * (1 - s) * (1 - s));
+        g.line(g.glow, jet, s -> 0.022 * w, Colors.flameWhite(color, 0xFFFDE8), s -> a * (1 - s) * (1 - s));
     }
 
     private static V ember(V start, double vx, double vy, double vz, double sway, double dt, double ground) {

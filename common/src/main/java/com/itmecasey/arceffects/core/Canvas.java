@@ -53,6 +53,8 @@ public final class Canvas {
     public final Buffer shade = new Buffer();
     /** Depth only, never seen: clouds are drawn after effects, and this is what stops them painting over the thick parts. */
     public final Buffer occluder = new Buffer();
+    /** Normal-blend geometry far up in the sky, drawn without fog: clouds. */
+    public final Buffer sky = new Buffer();
     private final V camera;
 
     public Canvas(V camera) {
@@ -76,6 +78,20 @@ public final class Canvas {
         out.put(c, cc, ac);
         out.put(b, cb, ab);
         out.put(a, ca, aa);
+    }
+
+    /**
+     * A quad of far-off sky, in world coordinates, with a color and alpha per corner. Corners beyond {@code maxDistance} are
+     * pulled toward the camera along their own line of sight: they stay in the same place on screen and inside the far plane.
+     */
+    public void skyFace(V[] corners, int[] rgb, double[] alpha, double maxDistance) {
+        V[] p = new V[4];
+        for (int i = 0; i < 4; i++) {
+            V rel = corners[i].sub(camera);
+            double d = rel.len();
+            p[i] = d > maxDistance ? rel.mul(maxDistance / d) : rel;
+        }
+        quad(sky, p[0], rgb[0], alpha[0], p[1], rgb[1], alpha[1], p[2], rgb[2], alpha[2], p[3], rgb[3], alpha[3]);
     }
 
     /** A flat quad in the world with one color and an alpha per corner. */
@@ -199,6 +215,10 @@ public final class Canvas {
 
     /** A camera-facing puff with a lumpy outline, for fire and smoke. {@code phase} picks the shape and turns it over as it changes. */
     public void puff(Buffer out, V center, double radius, int inner, int outer, double alpha, double phase) {
+        puff(out, center, radius, inner, outer, alpha, phase, true);
+    }
+
+    public void puff(Buffer out, V center, double radius, int inner, int outer, double alpha, double phase, boolean occludes) {
         V c = center.sub(camera);
         double dist = c.len();
         if (dist < 0.05 || alpha < 0.004) {
@@ -206,7 +226,7 @@ public final class Canvas {
         }
         double r = Math.min(radius, 0.01 + 0.3 * dist);
         V u = c.side(), v = c.norm().cross(u);
-        if (out == shade && alpha > 0.38) {
+        if (occludes && out == shade && alpha > 0.38) {
             occlude(c, u, v, r, phase);
         }
         int segs = 18;

@@ -8,7 +8,7 @@ import net.minecraft.resources.Identifier;
 
 // core-bypass: the payload type is the vanilla interface; it is sent and received through BarelyCorePayloads
 public record ScreenPayload(int kind, float amount, int ticks, int color) implements CustomPacketPayload {
-    public static final int SHAKE = 0, RECOIL = 1, FOV = 2, FLASH = 3;
+    public static final int SHAKE = 0, RECOIL = 1, FOV = 2, FLASH = 3, HIT_MARKER = 4;
     public static final Type<ScreenPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("arceffects", "screen"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ScreenPayload> CODEC = StreamCodec.of((buf, p) -> {
         buf.writeByte(p.kind);

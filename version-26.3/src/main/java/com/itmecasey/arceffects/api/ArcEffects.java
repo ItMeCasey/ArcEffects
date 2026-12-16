@@ -96,6 +96,24 @@ public final class ArcEffects {
             return this;
         }
 
+        /** Lights up the blocks around the effect in its color, out to this many blocks. Off unless set. */
+        public Builder light(float blocks) {
+            spec = spec.light(blocks);
+            return this;
+        }
+
+        /** Plays this sound with the effect instead of its own: one of Arc Effects' preset names. */
+        public Builder sound(String name) {
+            spec = spec.sound(name);
+            return this;
+        }
+
+        /** Plays the effect without a sound. */
+        public Builder silent() {
+            spec = spec.sound("");
+            return this;
+        }
+
         /** In ticks. 0 lasts until {@link ArcEffects#stop}. */
         public Builder life(int ticks) {
             spec = spec.life(ticks);

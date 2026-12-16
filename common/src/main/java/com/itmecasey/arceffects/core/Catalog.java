@@ -41,6 +41,23 @@ public final class Catalog {
         PRESETS.put("flamethrower", Spec.beam("straight", "flamethrower", 0xFF6A0A).without(Spec.END_GLOW).life(120));
         PRESETS.put("orbs", Spec.beam("bezier", "laser", 0xFFC63A).with(Spec.ORBS));
         EFFECTS.keySet().stream().filter(id -> !id.equals("beam")).forEach(id -> PRESETS.put(id, Areas.preset(id)));
+        EFFECTS.put("flame", Flames::draw);
+        EFFECTS.put("explosion", Explosions::draw);
+        PRESETS.put("explosion", Explosions.preset("", 2.2f, 70));
+        PRESETS.put("mushroom", Explosions.preset("mushroom", 3.2f, 130));
+        EFFECTS.put("water_explosion", Splashes::draw);
+        PRESETS.put("water_explosion", Splashes.preset(1.8f, 70));
+        Shots.register(EFFECTS, PRESETS);
+        Weather.register(EFFECTS, PRESETS);
+        PRESETS.put("candle", Flames.preset("candle", 0.2f));
+        PRESETS.put("torch", Flames.preset("torch", 0.5f));
+        PRESETS.put("campfire", Flames.preset("campfire", 1.25f));
+        PRESETS.put("bonfire", Flames.preset("bonfire", 2.5f));
+    }
+
+    static {
+        // every preset sounds like itself
+        PRESETS.replaceAll((name, spec) -> spec.sound(name.equals("smoke_column") ? "" : name));
     }
 
     /** Ready-made specs by name, in gallery order. */

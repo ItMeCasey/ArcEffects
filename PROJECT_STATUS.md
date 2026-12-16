@@ -1,8 +1,8 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-15
-Summary: Scaffolded on NeoForge 26.3: all presets including fire, water and flamethrower render in game; not yet used by another mod, no scripting yet, not released.
-Spend: none
+Summary: NeoForge 26.3 build with effects, particles, weather, clouds, light and sounds; not yet used by another mod, no scripting yet, not released.
+Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
 ## Foundation
 - [x] Plan and visual rules, PLAN.md (w:1)
@@ -17,10 +17,20 @@ Spend: none
 - [x] Beam paths and styles (w:5)
 - [x] Fire beam with falling embers, water beam with drips, flamethrower (w:4)
 - [x] Area effects (w:4)
+- [x] Colorable fire: candle, torch, campfire, bonfire; fire beam and flamethrower take any color (w:3)
+- [x] Explosions: fire, mushroom cloud, water (w:3)
+- [x] Large lightning strike, tornado and smoke column (w:3)
+- [x] Bullets, pulses, hit markers in the world and on the crosshair (w:3)
 - [x] Effects on entities and blocks (w:3)
 - [~] Screen effects: edge flash seen in game; shake, recoil and FOV kick written, not seen in game (w:2)
 - [ ] Items and fluids traveling along a beam (orbs are done) (w:2)
-- [ ] Sounds that loop and fade with an effect (w:2)
+- [x] Optional light on any effect, the Tech Lights way (w:3)
+- [~] Generated clouds: all styles seen in game and timed; `/arcclouds` not tried by hand (w:3)
+- [~] Sounds: picked by Casey and wired in, held loops for beams; not heard in game (w:3)
+
+## Particles
+- [x] An Arc version of every vanilla particle type, screenshotted in game (w:4)
+- [~] Swapping them in: the particle-type hook is seen working; `/arcparticles` and the block break hook are written, not tried in game (w:2)
 
 ## API
 - [~] Server API with anchors and networking: written; gallery plays effects client-side, server to client not tested (w:3)

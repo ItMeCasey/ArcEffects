@@ -2,6 +2,7 @@
 
     python scripts/gallery.py                      every preset, night and day
     python scripts/gallery.py plasma,dome          only these
+    python scripts/gallery.py fire@2070FF         a preset in another color
     python scripts/gallery.py plasma,fp_helix day   only these, in daylight ("fp_" is first person, from the hand)
 """
 import os
@@ -61,7 +62,7 @@ finally:
     launcher("-Kill")
 
 for line in text.splitlines():
-    if any(k in line for k in ("ARCEFFECTS-GALLERY done", "Exception", "FAILED", "error:", "arceffects/")):
+    if any(k in line for k in ("ARCEFFECTS-GALLERY done", "ARCEFFECTS-COST", "unknown soundEvent", "Exception", "FAILED", "error:", "arceffects/")):
         print(line[:240])
 
 frames = sorted(SHOTS.glob("arcfx_*.png"))

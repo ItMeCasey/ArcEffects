@@ -40,6 +40,14 @@ public final class EffectManager {
         final Vec3[] last;
         final List<Vec3> history = new ArrayList<>();
         long sampled = -1;
+        final Glow glow = new Glow();
+        EffectSound sound;
+
+        void silence() {
+            if (sound != null) {
+                sound.end();
+            }
+        }
 
         Active(PlayPayload play, long start) {
             this.play = play;
@@ -62,9 +70,11 @@ public final class EffectManager {
         }
         reset(now);
         if (ACTIVE.size() >= MAX_ACTIVE) {
-            ACTIVE.remove(0);
+            ACTIVE.remove(0).silence();
         }
-        ACTIVE.add(new Active(payload, now.getGameTime()));
+        Active active = new Active(payload, now.getGameTime());
+        active.sound = EffectSound.start(payload.spec().sound(), payload.spec().life(), () -> resolve(now, payload.anchors().get(0), 1));
+        ACTIVE.add(active);
     }
 
     public static void stop(UUID id) {
@@ -80,11 +90,13 @@ public final class EffectManager {
     }
 
     public static void clear() {
+        ACTIVE.forEach(Active::silence);
         ACTIVE.clear();
     }
 
     private static void reset(ClientLevel now) {
         if (level != now) {
+            ACTIVE.forEach(Active::silence);
             ACTIVE.clear();
             level = now;
         }
@@ -92,7 +104,7 @@ public final class EffectManager {
 
     public static void submit(PoseStack poseStack, SubmitNodeCollector collector, Vec3 camera, float partialTick) {
         ClientLevel now = Minecraft.getInstance().level;
-        if (now == null || ACTIVE.isEmpty()) {
+        if (now == null || ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.enabled()) {
             return;
         }
         reset(now);
@@ -108,6 +120,7 @@ public final class EffectManager {
                 left = Math.min(left, life - age);
             }
             if (left <= 0) {
+                active.silence();
                 it.remove();
                 continue;
             }
@@ -115,8 +128,15 @@ public final class EffectManager {
             if (points.isEmpty() || points.get(0).sub(v(camera)).len() > MAX_DISTANCE) {
                 continue;
             }
-            Catalog.draw(canvas, new Ctx(active.play.spec(), points, age, left, active.play.id().getLeastSignificantBits(), world));
+            Ctx ctx = new Ctx(active.play.spec(), points, age, left, active.play.id().getLeastSignificantBits(), world);
+            Catalog.draw(canvas, ctx);
+            if (active.play.spec().light() > 0) {
+                active.glow.draw(canvas, now, ctx, tick);
+            }
         }
+        ArcParticles.draw(canvas, partialTick);
+        ArcClouds.draw(canvas, now, partialTick);
+        emit(poseStack, collector.order(0), RenderTypes.SKY, canvas.sky);
         emit(poseStack, collector.order(1), RenderTypes.SHADE, canvas.shade);
         emit(poseStack, collector.order(2), RenderTypes.GLOW, canvas.glow);
         // after the colors, so it hides clouds without hiding any of the effect

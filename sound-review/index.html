@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Arc Effects sounds</title>
+<style>
+body{background:#15161b;color:#e8e8ee;font:15px system-ui,sans-serif;max-width:980px;margin:24px auto 90px;padding:0 16px}
+section{background:#1f2129;border:1px solid #33363f;border-radius:10px;padding:12px;margin:12px 0;display:grid;grid-template-columns:320px 1fr;gap:14px}
+section.done{border-color:#2f6b4a}
+img{width:100%;border-radius:6px;display:block;background:#000}
+h2{margin:0;font-size:18px}p{margin:4px 0 10px;color:#a8acb8}
+.take{display:flex;gap:10px;align-items:center;margin:6px 0}.take b{width:52px}audio{flex:1;height:36px;min-width:0}
+input[type=text]{width:100%;box-sizing:border-box;background:#15161b;color:#e8e8ee;border:1px solid #444;border-radius:6px;padding:7px;margin-top:6px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#101116;border-top:1px solid #33363f;padding:10px;text-align:center}
+button{background:#2d6f86;color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}
+#state{color:#86efac;margin-left:10px}#count{margin-right:14px;color:#a8acb8}
+@media(max-width:720px){section{grid-template-columns:1fr}}
+</style>
+<h1>Arc Effects sounds</h1>
+<div id="list"></div>
+<footer><span id="count"></span><button id="save">Save my choices</button><span id="state"></span></footer>
+<script>
+const SOUNDS = [
+['Beams', [
+['plasma','Plasma beam','Hot humming energy discharge, short fade out'],
+['plasma_loop','Plasma beam, held','Continuous hot humming stream',1],
+['lightning','Lightning beam','Tesla coil arc, sharp snapping electricity'],
+['lightning_loop','Lightning beam, held','Continuous snapping, buzzing arc',1],
+['laser','Laser','Clean, tight sci-fi shot'],
+['laser_loop','Laser, held','Smooth focused hum with a sizzling edge',1],
+['helix','Helix beam','Twisting energy, whirling shimmering whoosh'],
+['helix_loop','Helix beam, held','Deep hum with a rotating whir',1],
+['railgun','Railgun','Explosive electromagnetic crack, ringing metal tail'],
+['tether','Tether','Steady hum with soft rhythmic pulses',1],
+['drain','Drain','Dark inward sucking whoosh with whispers'],
+['drain_loop','Drain, held','Continuous dark drone with whispers',1],
+['tractor','Tractor beam','Wobbling low UFO hum',1],
+['glitch','Glitch beam','Sharp zap breaking up into digital stutters'],
+['glitch_loop','Glitch beam, held','Continuous stuttering static',1],
+['chain','Chain lightning','High voltage crackling and snapping between conductors'],
+['bezier','Curved beam','Rising energy whoosh'],
+['bezier_loop','Curved beam, held','Continuous smooth synth flow',1],
+['ricochet','Ricochet','Several quick pings off stone'],
+['orbs','Orbs','Soft magical chimes passing by'],
+['orbs_loop','Orbs, held','Continuous soft repeating chimes',1],
+['fire','Fire beam','Roaring fire stream with crackling embers',1],
+['water','Water beam','Pressurized water with drips splashing',1],
+['flamethrower','Flamethrower','Powerful roaring fire jet',1]]],
+['Areas', [
+['shockwave','Shockwave','Deep boom with an expanding whoosh'],
+['burst','Burst','Bright crackling pop with sizzle'],
+['scorch','Scorch','Sear and hiss fading out'],
+['pillar','Pillar of light','Choral shimmer with a deep impact'],
+['dome','Shield dome','Airy electric force field drone',1],
+['vortex','Vortex','Rotating wind and dark hum',1],
+['portal','Portal','Deep warbling shimmer with sparkle',1],
+['web','Lightning web','Dense arcing with a transformer buzz',1],
+['ground_crawl','Ground lightning','Crackling rush racing outward'],
+['trail','Trail','Airy shimmering whoosh with sparkles',1]]],
+['On mobs and blocks', [
+['crackle','Crackle','Small random static crackles',1],
+['outline_arcs','Outline arcs','Powered hum with traveling zips',1],
+['charge_up','Charge up','Rising whine building to full power'],
+['orbit','Orbiting orbs','Soft doppler whooshes with a chime',1],
+['dissolve','Dissolve','Crumbling glassy shimmer fading away'],
+['materialize','Materialize','Rising shimmer ending in a lock-in chime']]],
+['Explosions', [
+['explosion','Explosion','Punchy boom with debris and rumble'],
+['mushroom','Mushroom cloud','Earth-shaking bass boom, long rolling rumble'],
+['water_explosion','Water explosion','Muffled boom, huge splash raining down']]],
+['Shots', [
+['bullet','Bullet','Rifle shot with whiz and impact'],
+['pulse','Energy pulse','Whoosh ending in a ringing impact'],
+['hit_marker','Hit marker','Paintball hitting skin'],
+['hit_marker_cloth','Hit marker, cloth','Paintball hitting clothing'],
+['hit_marker_metal','Hit marker, metal','Paintball hitting a steel plate'],
+['hit_marker_shield','Hit marker, force field','Smack on an energy shield with a zap and wobble']]],
+['Flames', [
+['candle','Candle','Very quiet flutter, an occasional tiny pop',1],
+['torch','Torch','Close flickering flame, light crackle',1],
+['campfire','Campfire','Cozy wood crackling and popping',1],
+['bonfire','Bonfire','Deep roar with loud cracking logs',1]]],
+['Weather', [
+['lightning_strike','Lightning strike','Violent crack of thunder, rolling tail'],
+['tornado','Tornado','Freight-train wind with flying debris',1],
+['smoke_column','Smoke column','Low airy rumble and hiss',1]]]];
+const picks = JSON.parse(localStorage.arcEffectsSounds || '{}');
+const list = document.getElementById('list');
+// second round: only the ones marked for a redo, with fresh takes
+if (!localStorage.arcEffectsHit3) {
+  picks.hit_marker = {use: [], redo: false, note: ''};
+  localStorage.arcEffectsSounds = JSON.stringify(picks);
+  localStorage.arcEffectsHit3 = 1;
+}
+const ROUND2 = ['laser_loop', 'helix_loop', 'glitch', 'chain', 'web', 'hit_marker'];
+if (!localStorage.arcEffectsRound2) {
+  for (const id of ROUND2) picks[id] = {use: [], redo: false, note: ''};
+  localStorage.arcEffectsSounds = JSON.stringify(picks);
+  localStorage.arcEffectsRound2 = 1;
+}
+let total = 0;
+function count() {
+  const n = ROUND2.map(id => picks[id]).filter(p => p.use.length || p.redo).length;
+  document.getElementById('count').textContent = `${n} of ${total} decided`;
+}
+for (const [group, items] of SOUNDS) {
+  const shown = items.filter(s => (new URLSearchParams(location.search).get('only')?.split(',') || ROUND2).includes(s[0]));
+  if (!shown.length) continue;
+  list.appendChild(document.createElement('h3')).textContent = group;
+  for (const [id, name, what, loop] of shown) {
+    total++;
+    const p = picks[id] ||= {use: [], redo: false, note: ''};
+    const box = list.appendChild(document.createElement('section'));
+    box.innerHTML = `<img loading="lazy" src="shots/${id.replace(/_(loop|cloth|metal|shield)$/, '')}.jpg" alt="${name}"><div><h2>${name}</h2><p>${what}${loop ? '. Loops.' : ''}</p>` +
+      (id === 'hit_marker' ? [1, 2, 3, 4] : [1, 2]).map(i => `<div class="take"><b>Take ${i}</b><audio controls preload="none" ${loop ? 'loop' : ''} src="sounds/${id}_${i}.ogg?v=4"></audio>
+      <label><input type="checkbox" value="${i}" ${p.use.includes(i) ? 'checked' : ''}> Use</label></div>`).join('') +
+      `<label><input type="checkbox" class="redo" ${p.redo ? 'checked' : ''}> Redo this one</label>
+       <input type="text" placeholder="What should change?"></div>`;
+    const note = box.querySelector('[type=text]');
+    note.value = p.note;
+    const paint = () => box.classList.toggle('done', !!(p.use.length || p.redo));
+    paint();
+    box.addEventListener('input', () => {
+      p.use = [...box.querySelectorAll('[type=checkbox]:not(.redo):checked')].map(e => +e.value);
+      p.redo = box.querySelector('.redo').checked;
+      p.note = note.value;
+      localStorage.arcEffectsSounds = JSON.stringify(picks);
+      state.textContent = 'Not saved yet';
+      paint();
+      count();
+    });
+  }
+}
+count();
+document.addEventListener('play', e => document.querySelectorAll('audio').forEach(a => a !== e.target && a.pause()), true);
+save.onclick = async () => {
+  const r = await fetch('/save', {method: 'POST', body: JSON.stringify(picks, null, 2)});
+  state.textContent = r.ok ? 'Saved. Tell Claude you are done.' : 'Could not save';
+};
+</script>

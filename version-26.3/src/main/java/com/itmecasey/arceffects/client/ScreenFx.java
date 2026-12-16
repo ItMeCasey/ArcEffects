@@ -20,6 +20,10 @@ public final class ScreenFx {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null && fx.ticks() > 0 && ACTIVE.size() < 64) {
             ACTIVE.add(new Active(fx, minecraft.level.getGameTime()));
+            if (fx.kind() == ScreenPayload.HIT_MARKER) {
+                int surface = (int) fx.amount();
+                EffectSound.ui(surface == 1 ? "hit_marker_cloth" : surface == 2 ? "hit_marker_metal" : surface == 3 ? "hit_marker_shield" : "hit_marker");
+            }
         }
     }
 
@@ -65,6 +69,9 @@ public final class ScreenFx {
         double now = now();
         for (Active a : ACTIVE) {
             double p = (now - a.start) / a.fx.ticks();
+            if (a.fx.kind() == ScreenPayload.HIT_MARKER && p >= 0 && p < 1) {
+                hitMarker(g, p, a.fx.color() & 0xFFFFFF);
+            }
             if (a.fx.kind() != ScreenPayload.FLASH || p < 0 || p >= 1) {
                 continue;
             }
@@ -91,6 +98,29 @@ public final class ScreenFx {
                     int alpha = (int) (255 * peak * f * f * (3 - 2 * f) * (0.55 + 0.75 * n));
                     if (alpha > 1) {
                         g.fill(x, y, x + cell, y + cell, Math.min(255, alpha) << 24 | rgb);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void hitMarker(GuiGraphicsExtractor g, double p, int rgb) {
+        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
+        double pop = 1 - Math.pow(1 - Math.min(1, p / 0.3), 3);
+        int from = 4 + (int) Math.round(2 * pop), to = from + 6;
+        int alpha = (int) (255 * (1 - Math.max(0, (p - 0.55) / 0.45)));
+        if (alpha < 4) {
+            return;
+        }
+        // the whole outline first, then the color on top of it
+        for (int pass = 0; pass < 2; pass++) for (int i = from; i < to; i++) {
+            for (int sx = -1; sx <= 1; sx += 2) {
+                for (int sy = -1; sy <= 1; sy += 2) {
+                    int x = cx + sx * i - (sx < 0 ? 1 : 0), y = cy + sy * i - (sy < 0 ? 1 : 0);
+                    if (pass == 0) {
+                        g.fill(x - 1, y - 1, x + 2, y + 2, alpha / 6 << 24);
+                    } else {
+                        g.fill(x, y, x + 1, y + 1, alpha << 24 | rgb);
                     }
                 }
             }
