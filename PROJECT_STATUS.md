@@ -22,18 +22,18 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Large lightning strike, tornado and smoke column (w:3)
 - [x] Bullets, pulses, hit markers in the world and on the crosshair (w:3)
 - [x] Effects on entities and blocks (w:3)
-- [~] Screen effects: edge flash seen in game; shake, recoil and FOV kick written, not seen in game (w:2)
+- [x] Screen effects: flash, shake, recoil, FOV kick, hit markers (w:2)
 - [ ] Items and fluids traveling along a beam (orbs are done) (w:2)
 - [x] Optional light on any effect, the Tech Lights way (w:3)
-- [~] Generated clouds: all styles seen in game and timed; `/arcclouds` not tried by hand (w:3)
-- [~] Sounds: picked by Casey and wired in, held loops for beams; not heard in game (w:3)
+- [x] Generated clouds, with `/arcclouds` (w:3)
+- [x] Sounds: picked by Casey, held loops for beams, triggered in game by the server test (w:3)
 
 ## Particles
 - [x] An Arc version of every vanilla particle type, screenshotted in game (w:4)
-- [~] Swapping them in: the particle-type hook is seen working; `/arcparticles` and the block break hook are written, not tried in game (w:2)
+- [x] Swapping them in: `/arcparticles` and the block break hook (w:2)
 
 ## API
-- [~] Server API with anchors and networking: written; gallery plays effects client-side, server to client not tested (w:3)
+- [x] Server API, tested on a dedicated server with a connected client: `scripts/server_test.py` (w:3)
 - [ ] JSON presets for resource packs (w:2)
 - [ ] ModJS global with docs and tests (w:4)
 - [ ] KubeJS bridge (w:2)

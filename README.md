@@ -51,6 +51,9 @@ ArcEffects.update(level, pos, id, newBuilder);                   // change it wi
 ArcEffects.carry(level, muzzle, Anchor.center(pos), pos.getCenter(), drops, 16);   // items riding it home
 ```
 
+An effect with `life(0)` lasts until `ArcEffects.stop`. The server keeps track of it, so players who join or walk up later see
+it, and stopping it reaches players who have since walked away.
+
 For a beam the client can work out by itself, `ArcEffectsClient.show(id, builder)` and `hide(id)` do the same with no packets.
 
 The presets `drill`, `drill_fan`, `rifle` and `rifle_jump` draw what Arc Driller and Arc Rifle draw. `python scripts/compare.py`

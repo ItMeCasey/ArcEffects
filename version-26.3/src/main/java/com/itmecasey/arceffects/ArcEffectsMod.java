@@ -17,6 +17,7 @@ public final class ArcEffectsMod {
     }
 
     public static void init() {
+        com.itmecasey.arceffects.server.Lasting.install();
         BarelyCorePayloads.playToClient(PlayPayload.TYPE, PlayPayload.CODEC, (payload, player) -> EffectManager.play(payload));
         BarelyCorePayloads.playToClient(StopPayload.TYPE, StopPayload.CODEC, (payload, player) -> EffectManager.stop(payload.id()));
         BarelyCorePayloads.playToClient(CarryPayload.TYPE, CarryPayload.CODEC, (payload, player) -> ItemFlights.add(payload));

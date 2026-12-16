@@ -7,6 +7,7 @@ import com.itmecasey.arceffects.net.CarryPayload;
 import com.itmecasey.arceffects.core.Tune;
 import net.minecraft.world.item.ItemStack;
 import com.itmecasey.arceffects.net.StopPayload;
+import com.itmecasey.arceffects.server.Lasting;
 import com.itmecasey.barelycore.api.network.BarelyCorePayloads;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,10 @@ public final class ArcEffects {
      * whole effect again and pass the id {@link Builder#play} returned.
      */
     public static void update(ServerLevel level, Vec3 near, UUID id, Builder effect) {
-        BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new PlayPayload(id, effect.spec, List.copyOf(effect.anchors)));
+        PlayPayload changed = new PlayPayload(id, effect.spec, List.copyOf(effect.anchors));
+        if (!Lasting.update(changed)) {
+            BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), changed);
+        }
     }
 
     /**
@@ -59,7 +63,9 @@ public final class ArcEffects {
 
     /** Ends an effect early, fading it out. */
     public static void stop(ServerLevel level, Vec3 near, UUID id) {
-        BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new StopPayload(id));
+        if (!Lasting.stop(id)) {
+            BarelyCorePayloads.sendToTracking(level, BlockPos.containing(near), new StopPayload(id));
+        }
     }
 
     public static final class Builder {
@@ -201,7 +207,11 @@ public final class ArcEffects {
                 where = entity.position();
             }
             PlayPayload payload = message();
-            BarelyCorePayloads.sendToTracking(level, BlockPos.containing(where), payload);
+            if (spec.life() <= 0) {
+                Lasting.start(level, payload, where);
+            } else {
+                BarelyCorePayloads.sendToTracking(level, BlockPos.containing(where), payload);
+            }
             return payload.id();
         }
 
