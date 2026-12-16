@@ -2,7 +2,7 @@
 
 | Field | CurseForge |
 |---|---|
-| Project ID | not created yet |
+| Project ID | 1878615 |
 | Name | Arc Effects |
 | Slug / URL | `arc-effects` |
 | Mod id | `arceffects` |
