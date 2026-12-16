@@ -25,6 +25,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Screen effects: flash, shake, recoil, FOV kick, hit markers (w:2)
 - [x] Frame cost: camera-facing winding, unsorted glow layer, fewer quads when small; `python scripts/gallery.py bench night` (w:2)
 - [x] Presets that give off light glow by default (w:1)
+- [x] Effects render the same on all 17 builds, checked in game (Forge 1.20.1 invisible effects, 1.x double draw fixed) (w:2)
 - [ ] Items and fluids traveling along a beam (orbs are done) (w:2)
 - [x] Optional light on any effect, the Tech Lights way (w:3)
 - [x] Generated clouds, with `/arcclouds` (w:3)
