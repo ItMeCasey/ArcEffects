@@ -3,15 +3,6 @@
   "name": "Arc Effects",
   "curseforge": {
     "project_id": 1878615,
-    "already_uploaded": {
-      "2026.12.2": [
-        "arceffects-fabric-mc1.20.1-2026.12.2.jar",
-        "arceffects-fabric-mc1.21.1-2026.12.2.jar",
-        "arceffects-fabric-mc26.1.2-2026.12.2.jar",
-        "arceffects-fabric-mc26.2-2026.12.2.jar",
-        "arceffects-fabric-mc26.3-2026.12.2.jar"
-      ]
-    },
     "requires": [
       "barely-core"
     ],

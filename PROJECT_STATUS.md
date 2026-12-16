@@ -56,5 +56,6 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] All 17 builds, each passing `scripts/server_test.py` (w:5)
 - [x] Branding, CurseForge description, CI and release workflow (w:3)
 - [x] 2026.12.1 uploaded to CurseForge as Beta, 17 files (w:2)
+- [x] 2026.12.2 uploaded to CurseForge as Beta, 17 files (w:2)
 - [ ] ModJS and KubeJS support (w:3)
 - [ ] Wiki (w:2)
