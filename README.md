@@ -2,7 +2,7 @@
 
 ```gradle
 // private Maven, same login as Barely Core
-implementation 'com.itmecasey:arceffects:26.3-neoforge-2026.12.1'
+implementation 'com.itmecasey:arceffects:26.3-neoforge-2026.12.2'
 ```
 
 A Minecraft library mod for beams, lightning, fire, water, shockwaves and other effects. NeoForge 26.3, requires Barely Core.
