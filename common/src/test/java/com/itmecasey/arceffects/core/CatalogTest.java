@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.core;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,20 @@ class CatalogTest {
         double left = spec.life() <= 0 ? 1e6 : spec.life() - age;
         Catalog.draw(g, new Ctx(spec, points, age, left, 42, Ctx.World.EMPTY));
         return g;
+    }
+
+    @Test
+    void quadsAreWoundOnceTowardTheCamera() {
+        V a = new V(-1, -1, -5), b = new V(1, -1, -5), c = new V(1, 1, -5), d = new V(-1, 1, -5);
+        Canvas front = new Canvas(V.ZERO), back = new Canvas(V.ZERO), folded = new Canvas(V.ZERO), both = new Canvas(V.ZERO, false);
+        front.face(a, b, c, d, 0xFFFFFF, 1, 1, 1, 1);
+        back.face(d, c, b, a, 0xFFFFFF, 1, 1, 1, 1);
+        both.face(a, b, c, d, 0xFFFFFF, 1, 1, 1, 1);
+        folded.face(a, b, c, new V(2, -2, -5), 0xFFFFFF, 1, 1, 1, 1);
+        assertEquals(4, front.glow.vertices());
+        assertArrayEquals(java.util.Arrays.copyOf(front.glow.data(), 28), java.util.Arrays.copyOf(back.glow.data(), 28));
+        assertEquals(8, both.glow.vertices());
+        assertEquals(8, folded.glow.vertices());
     }
 
     @Test
@@ -71,7 +86,7 @@ class CatalogTest {
     void everyParticleTypeDraws() {
         Motes.TYPES.forEach((id, type) -> {
             Motes motes = new Motes();
-            motes.add(type, new V(0, 1, 4), new V(0.02, 0.03, 0), -1, 1, null);
+            motes.add(type, new V(0, 0.1, 0.35), new V(0.02, 0.03, 0), -1, 1, null);
             motes.tick((x, y, z) -> false);
             motes.tick((x, y, z) -> false);
             Canvas g = new Canvas(V.ZERO);
@@ -85,7 +100,8 @@ class CatalogTest {
 
     @Test
     void aBeamCanBeWiderAtItsFarEndAndTakeItsOwnColors() {
-        Spec spec = Catalog.preset("laser").without(Spec.END_GLOW | Spec.SOURCE_GLOW);
+        // wide enough that no part of it is drawn with fewer quads for being small on screen
+        Spec spec = Catalog.preset("laser").without(Spec.END_GLOW | Spec.SOURCE_GLOW).width(8);
         Canvas plain = draw(spec, POINTS, 8), wide = draw(spec.tune(Tune.NONE.spread(3).colors(0x00FF00, 0x00FF00, 0x00FF00)), POINTS, 8);
         assertEquals(plain.glow.vertices(), wide.glow.vertices());
         for (int i = 0; i < wide.glow.vertices() * 7; i += 7) {

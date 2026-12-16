@@ -37,11 +37,21 @@ public final class Canvas {
 
     // the cross-section of every stroke: offsets across the width and how bright each is (a Gaussian that reaches 0)
     private static final double[] ACROSS = {-1, -0.7, -0.45, -0.22, 0, 0.22, 0.45, 0.7, 1};
-    private static final double[] FALLOFF = new double[ACROSS.length];
-    static {
-        for (int i = 0; i < ACROSS.length; i++) {
-            FALLOFF[i] = profile(Math.abs(ACROSS[i]));
+    private static final double[] FALLOFF = falloff(ACROSS);
+    // the same for a stroke about a pixel wide, where the steps in between cannot be seen
+    private static final double[] THIN_ACROSS = {-1, -0.45, 0, 0.45, 1};
+    private static final double[] THIN_FALLOFF = falloff(THIN_ACROSS);
+    /** Half-widths and radii under this many radians from the camera (a pixel or two) are drawn with fewer quads. */
+    private static final double SMALL = 0.002, TINY = 0.001;
+    /** Under this many radians (a third of a pixel) a stroke or a glow is not drawn at all. */
+    private static final double UNSEEN = 0.0005;
+
+    private static double[] falloff(double[] across) {
+        double[] out = new double[across.length];
+        for (int i = 0; i < across.length; i++) {
+            out[i] = profile(Math.abs(across[i]));
         }
+        return out;
     }
 
     static double profile(double u) {
@@ -57,27 +67,51 @@ public final class Canvas {
     public final Buffer sky = new Buffer();
     private final V camera;
 
+    private final boolean culled;
+
     public Canvas(V camera) {
+        this(camera, true);
+    }
+
+    /** {@code culled}: false for render types that draw both sides of a face, which get every quad in both windings. */
+    public Canvas(V camera, boolean culled) {
         this.camera = camera;
+        this.culled = culled;
     }
 
     public V camera() {
         return camera;
     }
 
-    private static void quad(Buffer out, V a, int ca, double aa, V b, int cb, double ab, V c, int cc, double ac, V d, int cd, double ad) {
+    private void quad(Buffer out, V a, int ca, double aa, V b, int cb, double ab, V c, int cc, double ac, V d, int cd, double ad) {
         if (aa + ab + ac + ad < 0.002) {
             return;
         }
-        // both windings: the pipelines cull back faces
-        out.put(a, ca, aa);
-        out.put(b, cb, ab);
-        out.put(c, cc, ac);
-        out.put(d, cd, ad);
-        out.put(d, cd, ad);
-        out.put(c, cc, ac);
-        out.put(b, cb, ab);
-        out.put(a, ca, aa);
+        // the pipelines cull back faces, so the quad is wound toward the camera (the origin here). Only a quad folded so
+        // that its two triangles face opposite ways needs both windings
+        double one = culled ? facing(a, b, c) : 0, two = culled ? facing(c, d, a) : 0;
+        if (!culled) {
+            one = 1;
+            two = -1;
+        }
+        if (one >= 0 || two >= 0) {
+            out.put(a, ca, aa);
+            out.put(b, cb, ab);
+            out.put(c, cc, ac);
+            out.put(d, cd, ad);
+        }
+        if (one < 0 || two < 0) {
+            out.put(d, cd, ad);
+            out.put(c, cc, ac);
+            out.put(b, cb, ab);
+            out.put(a, ca, aa);
+        }
+    }
+
+    /** Positive if the camera sees this triangle from its front, negative from behind, 0 if it has no area. */
+    private static double facing(V a, V b, V c) {
+        double ux = b.x() - a.x(), uy = b.y() - a.y(), uz = b.z() - a.z(), vx = c.x() - a.x(), vy = c.y() - a.y(), vz = c.z() - a.z();
+        return -((uy * vz - uz * vy) * a.x() + (uz * vx - ux * vz) * a.y() + (ux * vy - uy * vx) * a.z());
     }
 
     /**
@@ -143,6 +177,7 @@ public final class Canvas {
         double[] w = new double[n];
         double[] a = new double[n];
         V last = null;
+        double widest = 0;
         for (int i = 0; i < n; i++) {
             V tangent = p[Math.min(n - 1, i + 1)].sub(p[Math.max(0, i - 1)]);
             V s = tangent.cross(p[i]);
@@ -158,14 +193,19 @@ public final class Canvas {
             double t = at[i] / total;
             w[i] = Math.min(width.applyAsDouble(t), 0.004 + 0.045 * p[i].len());
             a[i] = alpha.applyAsDouble(t);
+            widest = Math.max(widest, w[i] / Math.max(1e-6, p[i].len()));
         }
+        if (widest < UNSEEN) {
+            return;
+        }
+        double[] across = widest < TINY ? THIN_ACROSS : ACROSS, falloff = widest < TINY ? THIN_FALLOFF : FALLOFF;
         for (int i = 0; i + 1 < n; i++) {
-            for (int k = 0; k + 1 < ACROSS.length; k++) {
+            for (int k = 0; k + 1 < across.length; k++) {
                 quad(out,
-                        p[i].add(side[i].mul(ACROSS[k] * w[i])), rgb, a[i] * FALLOFF[k],
-                        p[i].add(side[i].mul(ACROSS[k + 1] * w[i])), rgb, a[i] * FALLOFF[k + 1],
-                        p[i + 1].add(side[i + 1].mul(ACROSS[k + 1] * w[i + 1])), rgb, a[i + 1] * FALLOFF[k + 1],
-                        p[i + 1].add(side[i + 1].mul(ACROSS[k] * w[i + 1])), rgb, a[i + 1] * FALLOFF[k]);
+                        p[i].add(side[i].mul(across[k] * w[i])), rgb, a[i] * falloff[k],
+                        p[i].add(side[i].mul(across[k + 1] * w[i])), rgb, a[i] * falloff[k + 1],
+                        p[i + 1].add(side[i + 1].mul(across[k + 1] * w[i + 1])), rgb, a[i + 1] * falloff[k + 1],
+                        p[i + 1].add(side[i + 1].mul(across[k] * w[i + 1])), rgb, a[i + 1] * falloff[k]);
             }
         }
         cap(out, p[0], p[0].sub(p[1]), side[0], w[0], rgb, a[0]);
@@ -180,8 +220,9 @@ public final class Canvas {
         if (fwd.dot(outward) < 0) {
             fwd = fwd.mul(-1);
         }
-        int steps = 6;
-        double[] radii = {0, 0.22, 0.45, 0.7, 1};
+        boolean small = w < TINY * c.len();
+        int steps = small ? 3 : 6;
+        double[] radii = small ? new double[] {0, 0.45, 1} : new double[] {0, 0.22, 0.45, 0.7, 1};
         for (int s = 0; s < steps; s++) {
             double a0 = -Math.PI / 2 + Math.PI * s / steps, a1 = -Math.PI / 2 + Math.PI * (s + 1) / steps;
             V d0 = side.mul(Math.sin(a0)).add(fwd.mul(Math.cos(a0))), d1 = side.mul(Math.sin(a1)).add(fwd.mul(Math.cos(a1)));
@@ -218,9 +259,13 @@ public final class Canvas {
             return;
         }
         double r = Math.min(radius, 0.01 + 0.085 * dist);
+        if (r < UNSEEN * dist) {
+            return;
+        }
         V u = c.side(), v = c.norm().cross(u);
-        int segs = 20;
-        double[] radii = {0, 0.16, 0.32, 0.5, 0.72, 1};
+        int segs = r < SMALL * dist ? 6 : r < 2.5 * SMALL * dist ? 10 : 20;
+        double[] radii = r < SMALL * dist ? new double[] {0, 0.45, 1} : r < 2.5 * SMALL * dist ? new double[] {0, 0.32, 0.6, 1}
+                : new double[] {0, 0.16, 0.32, 0.5, 0.72, 1};
         for (int s = 0; s < segs; s++) {
             double a0 = 2 * Math.PI * s / segs, a1 = 2 * Math.PI * (s + 1) / segs;
             V d0 = u.mul(Math.cos(a0)).add(v.mul(Math.sin(a0))), d1 = u.mul(Math.cos(a1)).add(v.mul(Math.sin(a1)));

@@ -215,13 +215,15 @@ public final class Gallery {
         String want = System.getenv("ARCEFFECTS_GALLERY");
         String timesEnv = System.getenv().getOrDefault("ARCEFFECTS_TIMES", "night,day");
         List<String> presets = want.equals("all") ? List.copyOf(Catalog.presets().keySet()) : List.of(want.split(","));
-        String times = want.equals("particles") || want.equals("extras") || want.equals("compare") ? "" : timesEnv;
+        String times = want.equals("particles") || want.equals("extras") || want.equals("compare") || want.equals("bench") ? "" : timesEnv;
         List<String> names = presets;
         then(1, () -> {
             server("weather clear", "gamemode spectator @p");
             hide(true);
         });
-        if (want.equals("compare")) {
+        if (want.equals("bench")) {
+            Bench.plan(g);
+        } else if (want.equals("compare")) {
             Compare.plan(g);
         } else if (want.equals("extras")) {
             extras();

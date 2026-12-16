@@ -43,7 +43,7 @@ public final class RenderTypes {
     public static final RenderType OCCLUDER = RenderType.create("arceffects_occluder",
             RenderSetup.builder(OCCLUDER_PIPELINE).sortOnUpload().createRenderSetup());
     public static final RenderType GLOW = RenderType.create("arceffects_glow",
-            RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(RenderPipelines.OIT_LIGHTNING).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(RenderPipelines.OIT_LIGHTNING).createRenderSetup());
     public static final RenderType SHADE = RenderType.create("arceffects_shade",
             RenderSetup.builder(SHADE_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).sortOnUpload().createRenderSetup());
 

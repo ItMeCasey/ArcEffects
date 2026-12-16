@@ -3,6 +3,7 @@
     python scripts/gallery.py                      every preset, night and day
     python scripts/gallery.py plasma,dome          only these
     python scripts/gallery.py fire@2070FF         a preset in another color
+    python scripts/gallery.py bench                frame rate with and without lasting effects
     python scripts/gallery.py plasma,fp_helix day   only these, in daylight ("fp_" is first person, from the hand)
 """
 import os
@@ -41,6 +42,7 @@ def launcher(*args):
 
 gradle = f'"C:\\Program Files\\Git\\usr\\bin\\bash.exe" "{(TOOLS / "gradle-slot.sh").as_posix()}" ./gradlew'
 command = (f'cd /d "{FOLDER}" && set "ARCEFFECTS_GALLERY={names}"&& set "ARCEFFECTS_TIMES={times}"&& '
+           f"{'set ARCEFFECTS_JFR=1&& ' if os.environ.get('ARCEFFECTS_JFR') else ''}"
            f"{gradle} runClient -PdevTools --no-daemon")
 if LOG.exists():
     LOG.unlink()
@@ -62,9 +64,11 @@ finally:
     launcher("-Kill")
 
 for line in text.splitlines():
-    if any(k in line for k in ("ARCEFFECTS-GALLERY done", "ARCEFFECTS-COST", "unknown soundEvent", "Exception", "FAILED", "error:", "arceffects/")):
+    if any(k in line for k in ("ARCEFFECTS-GALLERY done", "ARCEFFECTS-COST", "ARCEFFECTS-BENCH", "unknown soundEvent", "Exception", "FAILED", "error:", "arceffects/")):
         print(line[:240])
 
+if names == "bench":
+    sys.exit(result)
 frames = sorted(SHOTS.glob("arcfx_*.png"))
 OUT.mkdir(parents=True, exist_ok=True)
 from PIL import Image, ImageDraw

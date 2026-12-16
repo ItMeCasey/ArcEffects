@@ -32,7 +32,7 @@ public final class RenderTypes {
                     .setWriteMaskState(kind == 3 ? DEPTH_WRITE : COLOR_WRITE)
                     .setCullState(kind == 0 ? CULL : NO_CULL)
                     .setOutputState(WEATHER_TARGET);
-            return RenderType.create("arceffects_" + name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, kind != 3,
+            return RenderType.create("arceffects_" + name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, kind < 2,
                     state.createCompositeState(false));
         }
     }
