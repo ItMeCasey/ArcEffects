@@ -243,14 +243,19 @@ public final class NetTestClient {
     }
 
     private static void check(int delay, String name, BooleanSupplier test) {
-        then(delay, () -> {
+        then(delay, () -> attempt(name, test, 40));
+    }
+
+    /** A message can take a few ticks longer than usual to arrive, so a check that is not true yet is asked again. */
+    private static void attempt(String name, BooleanSupplier test, int tries) {
             if (test.getAsBoolean()) {
                 LOGGER.info("NETTEST PASS {}", name);
+            } else if (tries > 0) {
+                STEPS.addFirst(new Step(0, () -> attempt(name, test, tries - 1)));
             } else {
                 failures++;
                 LOGGER.error("NETTEST FAIL {}  [effects now: {}]", name, active().stream().map(p -> p.spec().effect() + "/" + p.spec().style()).limit(8).toList());
             }
-        });
     }
 
     private static float fov() {
