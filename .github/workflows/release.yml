@@ -40,7 +40,9 @@ jobs:
     if: needs.plan.outputs.any == 'true'
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
+      fail-fast: false
+      # Maven Central answers 429 when all 17 start at once
+      max-parallel: 3
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     env:
       IMC_MAVEN_USER: ${{ secrets.IMC_MAVEN_USER }}
@@ -61,7 +63,11 @@ jobs:
         working-directory: ${{ matrix.module }}
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          for attempt in 1 2 3 4; do
+            ./gradlew build --no-daemon && break
+            [ "$attempt" = 4 ] && exit 1
+            sleep $((attempt * 60))
+          done
           mkdir -p ../dist
           cp build/libs/arceffects-*.jar ../dist/
       - uses: actions/upload-artifact@v5
