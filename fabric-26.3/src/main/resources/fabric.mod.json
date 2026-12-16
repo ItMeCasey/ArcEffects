@@ -6,6 +6,7 @@
   "description": "${mod_description}",
   "authors": ["${mod_authors}"],
   "license": "${mod_license}",
+  "icon": "arceffects_logo.png",
   "environment": "*",
   "entrypoints": {
     "main": ["com.itmecasey.arceffects.fabric.FabricArcEffects"],

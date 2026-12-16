@@ -1,0 +1,279 @@
+{
+  "plasma": {
+    "sounds": [
+      "arceffects:plasma_2"
+    ]
+  },
+  "plasma_loop": {
+    "sounds": [
+      "arceffects:plasma_loop_2"
+    ]
+  },
+  "lightning": {
+    "sounds": [
+      "arceffects:lightning_2"
+    ]
+  },
+  "lightning_loop": {
+    "sounds": [
+      "arceffects:lightning_loop_1"
+    ]
+  },
+  "laser": {
+    "sounds": [
+      "arceffects:laser_1"
+    ]
+  },
+  "laser_loop": {
+    "sounds": [
+      "arceffects:laser_loop_2"
+    ]
+  },
+  "helix": {
+    "sounds": [
+      "arceffects:helix_1"
+    ]
+  },
+  "helix_loop": {
+    "sounds": [
+      "arceffects:helix_loop_2"
+    ]
+  },
+  "railgun": {
+    "sounds": [
+      "arceffects:railgun_1",
+      "arceffects:railgun_2"
+    ]
+  },
+  "tether": {
+    "sounds": [
+      "arceffects:tether_1"
+    ]
+  },
+  "drain": {
+    "sounds": [
+      "arceffects:drain_1"
+    ]
+  },
+  "drain_loop": {
+    "sounds": [
+      "arceffects:drain_loop_1"
+    ]
+  },
+  "tractor": {
+    "sounds": [
+      "arceffects:tractor_2"
+    ]
+  },
+  "glitch": {
+    "sounds": [
+      "arceffects:glitch_2"
+    ]
+  },
+  "glitch_loop": {
+    "sounds": [
+      "arceffects:glitch_loop_2"
+    ]
+  },
+  "chain": {
+    "sounds": [
+      "arceffects:chain_2"
+    ]
+  },
+  "bezier": {
+    "sounds": [
+      "arceffects:bezier_1"
+    ]
+  },
+  "bezier_loop": {
+    "sounds": [
+      "arceffects:bezier_loop_2"
+    ]
+  },
+  "ricochet": {
+    "sounds": [
+      "arceffects:ricochet_1"
+    ]
+  },
+  "orbs": {
+    "sounds": [
+      "arceffects:orbs_1"
+    ]
+  },
+  "orbs_loop": {
+    "sounds": [
+      "arceffects:orbs_loop_1"
+    ]
+  },
+  "fire": {
+    "sounds": [
+      "arceffects:fire_1"
+    ]
+  },
+  "water": {
+    "sounds": [
+      "arceffects:water_1"
+    ]
+  },
+  "flamethrower": {
+    "sounds": [
+      "arceffects:flamethrower_2"
+    ]
+  },
+  "shockwave": {
+    "sounds": [
+      "arceffects:shockwave_2"
+    ]
+  },
+  "burst": {
+    "sounds": [
+      "arceffects:burst_1"
+    ]
+  },
+  "scorch": {
+    "sounds": [
+      "arceffects:scorch_2"
+    ]
+  },
+  "pillar": {
+    "sounds": [
+      "arceffects:pillar_2"
+    ]
+  },
+  "dome": {
+    "sounds": [
+      "arceffects:dome_2"
+    ]
+  },
+  "vortex": {
+    "sounds": [
+      "arceffects:vortex_2"
+    ]
+  },
+  "portal": {
+    "sounds": [
+      "arceffects:portal_2"
+    ]
+  },
+  "web": {
+    "sounds": [
+      "arceffects:web_1"
+    ]
+  },
+  "ground_crawl": {
+    "sounds": [
+      "arceffects:ground_crawl_2"
+    ]
+  },
+  "trail": {
+    "sounds": [
+      "arceffects:trail_1"
+    ]
+  },
+  "crackle": {
+    "sounds": [
+      "arceffects:crackle_2"
+    ]
+  },
+  "outline_arcs": {
+    "sounds": [
+      "arceffects:outline_arcs_1"
+    ]
+  },
+  "charge_up": {
+    "sounds": [
+      "arceffects:charge_up_1"
+    ]
+  },
+  "orbit": {
+    "sounds": [
+      "arceffects:orbit_2"
+    ]
+  },
+  "dissolve": {
+    "sounds": [
+      "arceffects:dissolve_2"
+    ]
+  },
+  "materialize": {
+    "sounds": [
+      "arceffects:materialize_2"
+    ]
+  },
+  "explosion": {
+    "sounds": [
+      "arceffects:explosion_2"
+    ]
+  },
+  "mushroom": {
+    "sounds": [
+      "arceffects:mushroom_1"
+    ]
+  },
+  "water_explosion": {
+    "sounds": [
+      "arceffects:water_explosion_1"
+    ]
+  },
+  "bullet": {
+    "sounds": [
+      "arceffects:bullet_2"
+    ]
+  },
+  "pulse": {
+    "sounds": [
+      "arceffects:pulse_1"
+    ]
+  },
+  "hit_marker": {
+    "sounds": [
+      "arceffects:hit_marker_4"
+    ]
+  },
+  "candle": {
+    "sounds": [
+      "arceffects:candle_1"
+    ]
+  },
+  "torch": {
+    "sounds": [
+      "arceffects:torch_1"
+    ]
+  },
+  "campfire": {
+    "sounds": [
+      "arceffects:campfire_1"
+    ]
+  },
+  "bonfire": {
+    "sounds": [
+      "arceffects:bonfire_1",
+      "arceffects:bonfire_2"
+    ]
+  },
+  "lightning_strike": {
+    "sounds": [
+      "arceffects:lightning_strike_2"
+    ]
+  },
+  "tornado": {
+    "sounds": [
+      "arceffects:tornado_1"
+    ]
+  },
+  "hit_marker_cloth": {
+    "sounds": [
+      "arceffects:hit_marker_cloth_2"
+    ]
+  },
+  "hit_marker_metal": {
+    "sounds": [
+      "arceffects:hit_marker_metal_2"
+    ]
+  },
+  "hit_marker_shield": {
+    "sounds": [
+      "arceffects:hit_marker_shield_2"
+    ]
+  }
+}

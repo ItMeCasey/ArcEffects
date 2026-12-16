@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.arceffects.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin", "GameRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

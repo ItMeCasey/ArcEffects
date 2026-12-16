@@ -1,0 +1,119 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '[7.0.3,8)'
+}
+
+base.archivesName = "${mod_id}-forge-mc${minecraft_version}"
+version = mod_version
+group = mod_group
+
+// Mojang ships Java 25 to end users in 26.1+, so the mod targets Java 25.
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        java.srcDir '../version-1.21.1/src/main/java'
+        // the version's own files come first and win over the shared ones with the same path (the dock model)
+        resources.srcDir '../version-1.21.1/src/main/resources'
+        resources.srcDir '../common/src/main/resources'
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir('run')
+            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            args '--mixin.config=arceffects.mixins.json'
+        }
+        register('client') {
+            if (project.hasProperty('devTools')) {
+                args '--width', '1600', '--height', '900'
+            }
+        }
+        register('server') {
+            args '--nogui'
+            // runServer -PdevTools -PselfTest runs the headless self test (the dev code stops the server itself)
+            if (project.hasProperty('selfTest')) { systemProperty 'arceffects.selftest', 'true' }
+        }
+        register('gameTestServer') {
+            systemProperty 'arceffects.selftest', 'true'
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}
+
+// Fills in mods.toml and pack.mcmeta from gradle.properties. Forge jars need the pack.mcmeta.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version: minecraft_version, forge_version: forge_version,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+
+dependencies {
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+
+// The dev checks live in src/dev and only build with -PdevTools, so release jars never contain them.
+if (project.hasProperty('devTools')) {
+    sourceSets.main.java.srcDir '../version-1.21.1/src/dev/java'
+}
+
+
+tasks.named('jar', Jar) {
+    manifest { attributes('MixinConfigs': 'arceffects.mixins.json') }
+}
+
+// Barely Core, from the private Maven (IMC_MAVEN_USER and IMC_MAVEN_PASSWORD, or imcMavenUser and imcMavenPassword).
+def imcUser = System.getenv('IMC_MAVEN_USER') ?: project.findProperty('imcMavenUser')
+def imcPass = System.getenv('IMC_MAVEN_PASSWORD') ?: project.findProperty('imcMavenPassword')
+repositories {
+    if (imcUser && imcPass) {
+        maven {
+            name = 'ItMeCasey Maven'
+            url = 'https://itmecasey.com/maven'
+            credentials { username = imcUser; password = imcPass }
+            content { includeGroup 'com.itmecasey' }
+        }
+    }
+}
+dependencies {
+    implementation 'com.itmecasey:barelycore:1.21.1-forge-2026.12.3'
+}

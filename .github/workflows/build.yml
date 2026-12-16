@@ -1,0 +1,51 @@
+name: build
+
+# Code changes only: documents, status, branding and workflow edits build nothing. Only the builds whose code changed run.
+on:
+  push:
+    branches: [main]
+    paths: ['common/**', 'version-*/**', 'neoforge-*/**', 'forge-*/**', 'fabric-*/**']
+  pull_request:
+    paths: ['common/**', 'version-*/**', 'neoforge-*/**', 'forge-*/**', 'fabric-*/**']
+  workflow_dispatch:
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: python3 .github/scripts/plan_matrix.py build --before "${{ github.event.before }}" --sha "${{ github.sha }}"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    env:
+      IMC_MAVEN_USER: ${{ secrets.IMC_MAVEN_USER }}
+      IMC_MAVEN_PASSWORD: ${{ secrets.IMC_MAVEN_PASSWORD }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - run: chmod +x gradlew
+      - name: Build and unit tests
+        run: ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v5
+        with:
+          name: jar-${{ matrix.module }}
+          path: ${{ matrix.module }}/build/libs/arceffects-*.jar
+          if-no-files-found: error

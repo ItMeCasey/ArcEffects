@@ -1,0 +1,33 @@
+// The shared plain-Java code in ../common is written for Java 21 (Math.clamp, List.getFirst and getLast); 1.20.1 runs on Java 17.
+// This copies it into the build folder with those three calls swapped for the helpers in Java17.java, so common itself stays
+// untouched. Applied by the three 1.20.1 modules after their sourceSets block.
+def patched = layout.buildDirectory.dir('common-java17')
+def patchCommon = tasks.register('patchCommon', Sync) {
+    from('../common/src/main/java') {
+        filter { String line ->
+            line.replaceAll(/Math\.clamp\(/, 'com.itmecasey.arceffects.Java17.clamp(')
+                .replaceAll(/(\w+(?:\(\))?)\.getLast\(\)/, 'com.itmecasey.arceffects.Java17.last($1)')
+                .replaceAll(/(\w+(?:\(\))?)\.getFirst\(\)/, 'com.itmecasey.arceffects.Java17.first($1)')
+        }
+    }
+    into patched
+}
+sourceSets.main.java.setSrcDirs(sourceSets.main.java.srcDirs.findAll { !it.path.replace('\\', '/').endsWith('/common/src/main/java') })
+sourceSets.main.java.srcDir patched
+tasks.named('compileJava') { dependsOn patchCommon }
+tasks.matching { it.name == 'sourcesJar' || it.name == 'processResources' }.configureEach { dependsOn patchCommon }
+
+// the same for the shared unit tests
+def patchedTests = layout.buildDirectory.dir('common-test-java17')
+def patchCommonTests = tasks.register('patchCommonTests', Sync) {
+    from('../common/src/test/java') {
+        filter { String line ->
+            line.replaceAll(/(\w+(?:\(\))?)\.getLast\(\)/, 'com.itmecasey.arceffects.Java17.last($1)')
+                .replaceAll(/(\w+(?:\(\))?)\.getFirst\(\)/, 'com.itmecasey.arceffects.Java17.first($1)')
+        }
+    }
+    into patchedTests
+}
+sourceSets.test.java.setSrcDirs(sourceSets.test.java.srcDirs.findAll { !it.path.replace('\\', '/').endsWith('/common/src/test/java') })
+sourceSets.test.java.srcDir patchedTests
+tasks.named('compileTestJava') { dependsOn patchCommonTests }

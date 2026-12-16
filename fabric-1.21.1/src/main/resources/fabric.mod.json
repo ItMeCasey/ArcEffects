@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "arceffects",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": ["${mod_authors}"],
+  "license": "${mod_license}",
+  "icon": "arceffects_logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.itmecasey.arceffects.fabric.FabricArcEffects"],
+    "client": ["com.itmecasey.arceffects.fabric.FabricArcEffectsClient"]
+  },
+  "mixins": ["arceffects.mixins.json", "arceffects-fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~${minecraft}",
+    "barelycore": ">=2026.12.3"
+  }
+}

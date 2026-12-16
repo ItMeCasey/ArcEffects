@@ -19,7 +19,7 @@ NAME = sys.argv[1] if len(sys.argv) > 1 else "neoforge-26.3"
 FOLDER = ROOT / NAME
 PORT = 8838
 TOOLS = Path.home() / ".claude" / "tools"
-DESKTOP = "AETest"
+DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", "AETest")
 LOG = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
 WORK = Path(tempfile.gettempdir()) / "arceffects-servertest"
 
