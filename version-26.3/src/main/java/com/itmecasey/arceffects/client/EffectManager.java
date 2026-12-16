@@ -97,6 +97,16 @@ public final class EffectManager {
         }
     }
 
+    static void remove(UUID id) {
+        ACTIVE.removeIf(active -> {
+            boolean match = active.play.id().equals(id);
+            if (match) {
+                active.silence();
+            }
+            return match;
+        });
+    }
+
     public static void clear() {
         ACTIVE.forEach(Active::silence);
         ACTIVE.clear();
