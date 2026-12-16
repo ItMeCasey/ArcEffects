@@ -1,0 +1,126 @@
+{
+  "curseforgeProject": "1878615",
+  "mediaPage": "https://authors.curseforge.com/#/projects/1878615/media",
+  "images": [
+    {
+      "file": "beams.png",
+      "title": "Beams",
+      "description": "Point a beam from anything to anything: a hand, a mob, a block or wherever a player is looking.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "energy_beams.png",
+      "title": "Energy beams",
+      "description": "Heavier looks for weapons and tools, each with its own motion and sound.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "links.png",
+      "title": "Links",
+      "description": "Beams that say something is connected: a line that sags, motes being pulled across and rings drawing something in.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "paths.png",
+      "title": "Paths",
+      "description": "The path is separate from the style: jump between targets, arc through the air or bounce off the walls.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "elements.png",
+      "title": "Fire and water",
+      "description": "Fire that drops embers, water that drips and a flamethrower. Each builds its whole palette from one color.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "projectiles.png",
+      "title": "Shots",
+      "description": "Things that fly: orbs running along an arc, a bullet with its tracer and a pulse of energy.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "small_flames.png",
+      "title": "Flames",
+      "description": "Standing fire at any size and in any color, lighting up what is around it.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "big_fire.png",
+      "title": "Big fire",
+      "description": "A bonfire, a pillar of fire and the scorch mark left behind.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "explosions.png",
+      "title": "Explosions",
+      "description": "A fireball, a mushroom cloud and the same idea made of water.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "impacts.png",
+      "title": "Impacts",
+      "description": "What a hit looks like: a ring across the ground, a burst in the air and a marker where it landed.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "fields.png",
+      "title": "Fields",
+      "description": "Effects that hold a space: a shield dome, a vortex and a portal.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "electric.png",
+      "title": "Electricity",
+      "description": "Arcs strung between points, crawling over the ground and crackling over a body.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "attached.png",
+      "title": "On blocks and bodies",
+      "description": "Effects that fit themselves to what they are put on.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "motion.png",
+      "title": "In and out",
+      "description": "Something coming apart, something arriving and the trail left by something moving.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "weather.png",
+      "title": "Weather",
+      "description": "The big ones: a lightning strike, a tornado and a column of smoke.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "clouds.png",
+      "title": "Clouds",
+      "description": "A generated cloud layer in place of the usual one. Each player turns it on for themselves with /arcclouds.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "clouds_weather.png",
+      "title": "Clouds and weather",
+      "description": "Clouds churn, darken when it rains and darken again in a thunderstorm.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "particles.png",
+      "title": "Particles",
+      "description": "Arc Effects has its own version of every vanilla particle. /arcparticles on swaps them in.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "particles_magic.png",
+      "title": "Magic particles",
+      "description": "Potions, witches and totems, redrawn with soft light.",
+      "uploaded": "2026-12-16"
+    },
+    {
+      "file": "particles_nature.png",
+      "title": "Nature particles",
+      "description": "Leaves, snow and fireflies, along with the rest of the vanilla set.",
+      "uploaded": "2026-12-16"
+    }
+  ]
+}
