@@ -1,5 +1,7 @@
 # Arc Effects
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/yxwzDjvJUx)
+
 ```gradle
 // private Maven, same login as Barely Core
 implementation 'com.itmecasey:arceffects:26.3-neoforge-2026.12.2'
