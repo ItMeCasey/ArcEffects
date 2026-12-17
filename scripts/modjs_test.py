@@ -8,7 +8,6 @@ The server runs headless from a copy of the project in %TEMP%, with the ModJS ja
 (except on forge-1.20.1, where both sides need it; give that build a ModJS jar with official names, not the reobfuscated one). It
 runs hidden and muted, uses the items the scripts listen for, checks what arrives and saves a frame to
 %TEMP%/arceffects-modjs-frames-<loader>-<mc>/. Both quit by themselves. ARCEFFECTS_PORT picks another port than 8809.
-On fabric-1.20.1 ModJS needs Fabric Loader 0.16.9: set loader_version to that in the module's gradle.properties for the run.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
 """
 import hashlib
@@ -93,7 +92,7 @@ screens = FOLDER / "run" / "screenshots"
 # Forge 1.20.1 does not let a client without ModJS finish logging in to a server with it
 client_modjs = FOLDER / "run" / "mods" / MODJS.name if NAME == "forge-1.20.1" else None
 try:
-    deadline = time.time() + 900
+    deadline = time.time() + 2400
     while time.time() < deadline:
         time.sleep(3)
         if "SCRIPTTEST server ready" in served():
@@ -120,7 +119,7 @@ try:
         shutil.copy(MODJS, client_modjs)
     gradle = f'"{bash}" "{slot}" ./gradlew'
     command = f'cd /d "{FOLDER}" && set "ARCEFFECTS_MODJSTEST=127.0.0.1:{PORT}"&& set "ARCEFFECTS_MODJSDIR={run / 'modjs'}"&& {gradle} runClient -PdevTools --no-daemon'
-    launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)
+    launcher("-Run", "-WaitMinutes", "120", "-RunDir", str(FOLDER / "run"), "-Command", command)
     launched = True
     # generous: the client may have to wait for a Gradle slot before it even starts
     deadline = time.time() + 2400

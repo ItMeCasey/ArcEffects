@@ -87,7 +87,7 @@ def launcher(*args):
 result, text, launched = 1, "", False
 screens = FOLDER / "run" / "screenshots"
 try:
-    deadline = time.time() + 900
+    deadline = time.time() + 2400
     while time.time() < deadline:
         time.sleep(3)
         if "SCRIPTTEST server ready" in served():
@@ -111,7 +111,7 @@ try:
     (FOLDER / "run").mkdir(exist_ok=True)
     gradle = f'"{bash}" "{slot}" ./gradlew'
     command = f'cd /d "{FOLDER}" && set "ARCEFFECTS_CRAFTTWEAKERTEST=127.0.0.1:{PORT}"&& set "ARCEFFECTS_CRAFTTWEAKERDIR={run / 'scripts'}"&& {gradle} runClient -PdevTools -PcraftTweaker --no-daemon'
-    launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)
+    launcher("-Run", "-WaitMinutes", "120", "-RunDir", str(FOLDER / "run"), "-Command", command)
     launched = True
     # generous: the client may have to wait for a Gradle slot before it even starts
     deadline = time.time() + 2400

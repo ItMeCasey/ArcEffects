@@ -62,7 +62,7 @@ shutil.copy(eula, run / "eula.txt")
     "function-permission-level=4\nop-permission-level=4\nenforce-secure-profile=false\n")
 shutil.copytree(ROOT / "scripts" / "kubejs_test", run / "kubejs")
 # the examples for pack makers in docs/scripting.md are loaded too, so none of them can go stale
-docs = (ROOT / "docs" / "scripting.md").read_text(encoding="utf-8").split("\n# Arc Effects with KubeJS\n", 1)[1]
+docs = (ROOT / "docs" / "scripting.md").read_text(encoding="utf-8").split("\n## KubeJS\n", 1)[1].split("\n## CraftTweaker\n", 1)[0]
 examples = re.findall(r"```js\n(.*?)```", docs, re.S)
 (run / "kubejs" / "server_scripts" / "docs_examples.js").write_text(
     "\n".join("{\n" + block + "}" for block in examples) + "\nconsole.log('docs examples loaded: ' + ArcEffects.exists('mypack:void_strike'))\n",
@@ -99,7 +99,7 @@ def launcher(*args):
 result, text, launched = 1, "", False
 screens = FOLDER / "run" / "screenshots"
 try:
-    deadline = time.time() + 1500
+    deadline = time.time() + 2400
     while time.time() < deadline:
         time.sleep(3)
         if "SCRIPTTEST server ready" in served():
@@ -126,7 +126,7 @@ try:
         options.write_text("tutorialStep:none\nonboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\n")
     gradle = f'"{bash}" "{slot}" ./gradlew'
     command = f'cd /d "{FOLDER}" && set "ARCEFFECTS_MODJSTEST=127.0.0.1:{PORT}"&& set "ARCEFFECTS_MODJSDIR={run / 'kubejs'}"&& {gradle} runClient -PdevTools -PkubejsTest --no-daemon'
-    launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)
+    launcher("-Run", "-WaitMinutes", "120", "-RunDir", str(FOLDER / "run"), "-Command", command)
     launched = True
     # generous: the client may have to wait for a Gradle slot before it even starts
     deadline = time.time() + 2400
