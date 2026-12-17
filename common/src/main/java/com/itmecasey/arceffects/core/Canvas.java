@@ -14,6 +14,8 @@ public final class Canvas {
     public static final class Buffer {
         private float[] data = new float[3072];
         private int[] colors = new int[1024];
+        private float[] uv = new float[2048];
+        private int[] extra = new int[2048];
         private int size;
         // normal blending needs far things first: these mark where each shape begins and how far away it is
         private final boolean sorts;
@@ -44,16 +46,65 @@ public final class Canvas {
         }
 
         void put(V p, int rgb, double a) {
+            int alpha = a <= 0 ? 0 : a >= 1 ? 255 : (int) (a * 255);
+            put(p, alpha << 24 | rgb & 0xFFFFFF, 0, 0, 0, 0);
+        }
+
+        void put(V p, int argb, double u, double v, int one, int two) {
             if (size == colors.length) {
                 colors = java.util.Arrays.copyOf(colors, size * 2);
                 data = java.util.Arrays.copyOf(data, size * 6);
+                uv = java.util.Arrays.copyOf(uv, size * 4);
+                extra = java.util.Arrays.copyOf(extra, size * 4);
             }
             int i = size * 3;
             data[i] = (float) p.x();
             data[i + 1] = (float) p.y();
             data[i + 2] = (float) p.z();
-            int alpha = a <= 0 ? 0 : a >= 1 ? 255 : (int) (a * 255);
-            colors[size++] = alpha << 24 | rgb & 0xFFFFFF;
+            uv[size * 2] = (float) u;
+            uv[size * 2 + 1] = (float) v;
+            extra[size * 2] = one;
+            extra[size * 2 + 1] = two;
+            colors[size++] = argb;
+        }
+
+        /** How many shapes this buffer holds, for sorting several buffers as one. */
+        public int shapes() {
+            return count;
+        }
+
+        /** The sort key of a shape: ascending is farthest first. */
+        public int shapeKey(int i) {
+            return (int) (shapes[i] >>> 32);
+        }
+
+        /** The first vertex of a shape. */
+        public int shapeStart(int i) {
+            return (int) shapes[i];
+        }
+
+        void append(Buffer o) {
+            int need = size + o.size;
+            if (need > colors.length) {
+                int cap = Math.max(need, colors.length * 2);
+                colors = java.util.Arrays.copyOf(colors, cap);
+                data = java.util.Arrays.copyOf(data, cap * 3);
+                uv = java.util.Arrays.copyOf(uv, cap * 2);
+                extra = java.util.Arrays.copyOf(extra, cap * 2);
+            }
+            System.arraycopy(o.data, 0, data, size * 3, o.size * 3);
+            System.arraycopy(o.colors, 0, colors, size, o.size);
+            System.arraycopy(o.uv, 0, uv, size * 2, o.size * 2);
+            System.arraycopy(o.extra, 0, extra, size * 2, o.size * 2);
+            if (sorts) {
+                if (count + o.count > shapes.length) {
+                    shapes = java.util.Arrays.copyOf(shapes, Math.max(count + o.count, shapes.length * 2));
+                }
+                for (int i = 0; i < o.count; i++) {
+                    shapes[count++] = o.shapes[i] + size;
+                }
+            }
+            size = need;
         }
 
         /** Works out the order to draw the quads in, farthest shape first. Call once, after the last quad. */
@@ -91,6 +142,16 @@ public final class Canvas {
         /** Colors, one ARGB int per vertex. */
         public int[] colors() {
             return colors;
+        }
+
+        /** Where each vertex is within its shape, two floats per vertex. Only read by the shader renderer. */
+        public float[] uv() {
+            return uv;
+        }
+
+        /** A second color per vertex, packed for the shader renderer. */
+        public int[] extra() {
+            return extra;
         }
 
         public int vertices() {
@@ -132,6 +193,78 @@ public final class Canvas {
     private V forward;
     private double sin, cos;
     private double detail = 1;
+    private boolean soft;
+    private double keep = 1, smoke;
+    private int puffs, stride = 1;
+    private int puffCount, segments;
+
+    /** Draw a long stroke through every n-th of its points, for when there are far too many strokes to fill. */
+    public void stride(int every) {
+        stride = Math.max(1, every);
+        puffCount = segments = 0;
+    }
+
+    /** How many puffs and stroke segments this canvas was asked for, before any were thinned. */
+    public int puffCount() {
+        return puffCount;
+    }
+
+    public int segments() {
+        return segments;
+    }
+
+    /**
+     * The share of puffs to draw, for when so many overlap that filling them is what limits the frame rate. The ones that
+     * are drawn get denser to make up for the rest.
+     */
+    public void keep(double share) {
+        keep = share;
+        smoke = 0;
+    }
+
+    /** How much of the view this canvas's puffs covered, before any were left out. */
+    public double smoke() {
+        return smoke;
+    }
+
+    /** Call between effects, so which puffs are left out does not depend on what else is playing. */
+    public void nextEffect() {
+        puffs = 0;
+    }
+
+    /**
+     * Soft shapes are one quad each, carrying their position within the shape for a shader to shade. Off, the softness is
+     * built out of quads, which any renderer can draw.
+     */
+    public void soft(boolean on) {
+        soft = on;
+    }
+
+    // what the shader is to make of a soft quad. A stroke also says which way the quads it stands for were wound.
+    private static final int LINE = 1, THIN_LINE = 3, ORB = 5, ORB_SMALLER = 6, ORB_DOTTED = 7, CAP = 8, CAP_SMALL = 9, PUFF = 10;
+
+    private void softQuad(Buffer out, int kind, int reversedKind, int argb, int e1, int e2, V a, double au, double av,
+            V b, double bu, double bv, V c, double cu, double cv, V d, double du, double dv) {
+        double one = facing(a, b, c), two = facing(c, d, a);
+        if (one >= 0 || two >= 0) {
+            double k = 8 * kind;
+            out.put(a, argb, k + au, av, e1, e2);
+            out.put(b, argb, k + bu, bv, e1, e2);
+            out.put(c, argb, k + cu, cv, e1, e2);
+            out.put(d, argb, k + du, dv, e1, e2);
+        }
+        if (one < 0 || two < 0) {
+            double k = 8 * reversedKind;
+            out.put(d, argb, k + du, dv, e1, e2);
+            out.put(c, argb, k + cu, cv, e1, e2);
+            out.put(b, argb, k + bu, bv, e1, e2);
+            out.put(a, argb, k + au, av, e1, e2);
+        }
+    }
+
+    private static int unit16(double x) {
+        return x <= 0 ? 0 : x >= 1 ? 65535 : (int) (x * 65535 + 0.5);
+    }
     /** True while a shape that was already checked against the view is putting its quads. */
     private boolean whole;
 
@@ -146,6 +279,14 @@ public final class Canvas {
         shade.clear();
         occluder.clear();
         sky.clear();
+    }
+
+    /** Adds everything another canvas collected, after what is here. Both must share a camera. */
+    public void append(Canvas other) {
+        glow.append(other.glow);
+        shade.append(other.shade);
+        occluder.append(other.occluder);
+        sky.append(other.sky);
     }
 
     /**
@@ -280,6 +421,19 @@ public final class Canvas {
         if (n < 2) {
             return;
         }
+        segments += n - 1;
+        if (stride > 1 && n > 4) {
+            int step = Math.min(stride, (n - 1) / 3);
+            if (step > 1) {
+                List<V> fewer = new java.util.ArrayList<>(n / step + 2);
+                for (int i = 0; i < n - 1; i += step) {
+                    fewer.add(path.get(i));
+                }
+                fewer.add(path.get(n - 1));
+                path = fewer;
+                n = path.size();
+            }
+        }
         V[] p = new V[n];
         double[] at = new double[n];
         for (int i = 0; i < n; i++) {
@@ -315,7 +469,7 @@ public final class Canvas {
         if (widest < UNSEEN) {
             return;
         }
-        boolean thin = widest * detail < TINY;
+        boolean thin = widest * (soft ? 1 : detail) < TINY;
         double[] across = thin ? THIN_ACROSS : ACROSS, falloff = thin ? THIN_FALLOFF : FALLOFF;
         for (int i = 0; i + 1 < n; i++) {
             V mid = p[i].lerp(p[i + 1], 0.5);
@@ -324,6 +478,16 @@ public final class Canvas {
             }
             out.begin(mid.dot(mid));
             whole = true;
+            if (soft) {
+                double most = Math.max(1e-12, Math.max(w[i], w[i + 1])), w0 = w[i] / most, w1 = w[i + 1] / most;
+                int alphas = unit16(a[i]) | unit16(a[i + 1]) << 16, widths = unit16(w0) | unit16(w1) << 16;
+                int kind = thin ? THIN_LINE : LINE;
+                softQuad(out, kind, kind + 1, rgb & 0xFFFFFF, alphas, widths,
+                        p[i].sub(side[i].mul(w[i])), 0, -w0, p[i].add(side[i].mul(w[i])), 0, w0,
+                        p[i + 1].add(side[i + 1].mul(w[i + 1])), 1, w1, p[i + 1].sub(side[i + 1].mul(w[i + 1])), 1, -w1);
+                whole = false;
+                continue;
+            }
             for (int k = 0; k + 1 < across.length; k++) {
                 quad(out,
                         p[i].add(side[i].mul(across[k] * w[i])), rgb, a[i] * falloff[k],
@@ -346,6 +510,13 @@ public final class Canvas {
         V fwd = c.cross(side).norm();
         if (fwd.dot(outward) < 0) {
             fwd = fwd.mul(-1);
+        }
+        if (soft) {
+            V s = side.mul(w), f = fwd.mul(w);
+            int kind = w < TINY * c.len() ? CAP_SMALL : CAP;
+            softQuad(out, kind, kind, rgb & 0xFFFFFF, unit16(a), 0, c.sub(s), 0, -1, c.sub(s).add(f), 1, -1, c.add(s).add(f), 1, 1, c.add(s), 0, 1);
+            whole = false;
+            return;
         }
         boolean small = w < TINY * c.len();
         int steps = small ? 3 : 6;
@@ -393,6 +564,13 @@ public final class Canvas {
         out.begin(dist * dist);
         whole = true;
         V u = c.side(), v = c.norm().cross(u);
+        if (soft) {
+            V x = u.mul(r), y = v.mul(r);
+            int kind = r < SMALL * dist ? ORB_DOTTED : r < 2.5 * SMALL * dist ? ORB_SMALLER : ORB;
+            softQuad(out, kind, kind, rgb & 0xFFFFFF, unit16(alpha), 0, c.sub(x).sub(y), -1, -1, c.add(x).sub(y), 1, -1, c.add(x).add(y), 1, 1, c.sub(x).add(y), -1, 1);
+            whole = false;
+            return;
+        }
         double seen = r / dist * detail;
         int segs = seen < SMALL ? 6 : seen < 2.5 * SMALL ? 10 : seen < 0.035 ? 14 : 20;
         double[] radii = seen < SMALL ? ORB_DOT : seen < 2.5 * SMALL ? ORB_SMALL : seen < 0.035 ? ORB_MEDIUM : ORB_FULL;
@@ -430,12 +608,32 @@ public final class Canvas {
         if (r < UNSEEN * dist || !inside(c, r * 1.08)) {
             return;
         }
+        smoke += (r / dist) * (r / dist) * (out == sky ? 0 : 1);
+        puffCount += out == sky ? 0 : 1;
+        if (keep < 1 && out != sky) {
+            int index = puffs++;
+            // spread evenly through the effect's own order, and stable from frame to frame
+            double pick = (index * 0.6180339887) % 1.0;
+            if (pick >= keep) {
+                return;
+            }
+            alpha = out == glow ? Math.min(1, alpha / keep) : 1 - Math.pow(1 - Math.min(0.98, alpha), 1 / keep);
+        }
         V u = c.side(), v = c.norm().cross(u);
         whole = true;
         if (occludes && out == shade && alpha > 0.38) {
             occlude(c, u, v, r, phase);
         }
         out.begin(dist * dist);
+        if (soft) {
+            double period = 20 * Math.PI, turn = phase - Math.floor(phase / period) * period, e = 1.1;
+            V x = u.mul(r * e), y = v.mul(r * e);
+            softQuad(out, PUFF, PUFF, (outer & 255) << 24 | inner & 0xFFFFFF, Float.floatToRawIntBits((float) turn),
+                    unit16(alpha) | (outer >> 8 & 0xFFFF) << 16,
+                    c.sub(x).sub(y), -e, -e, c.add(x).sub(y), e, -e, c.add(x).add(y), e, e, c.sub(x).add(y), -e, e);
+            whole = false;
+            return;
+        }
         double seen = r / dist * detail;
         int segs = seen > 0.06 ? 18 : seen > 0.02 ? 12 : 8;
         double[] radii = seen > 0.06 ? PUFF_FULL : seen > 0.02 ? PUFF_MEDIUM : PUFF_SMALL;
@@ -457,6 +655,13 @@ public final class Canvas {
         // pushed well behind the whole effect (and grown to match on screen): far enough to cut none of it, still nearer than the clouds
         double back = (c.len() + 24) / c.len();
         V far = c.mul(back);
+        if (soft) {
+            double period = 20 * Math.PI, turn = phase - Math.floor(phase / period) * period, e = 0.7 * back * r * 1.1;
+            V x = u.mul(e), y = v.mul(e);
+            softQuad(occluder, 11, 11, 0xFF000000, Float.floatToRawIntBits((float) turn), 0,
+                    far.sub(x).sub(y), -1.1, -1.1, far.add(x).sub(y), 1.1, -1.1, far.add(x).add(y), 1.1, 1.1, far.sub(x).add(y), -1.1, 1.1);
+            return;
+        }
         for (int s = 0; s < 12; s++) {
             double a0 = 2 * Math.PI * s / 12, a1 = 2 * Math.PI * (s + 1) / 12;
             double l0 = 0.7 * back * r * lump(a0, phase), l1 = 0.7 * back * r * lump(a1, phase);
@@ -484,6 +689,16 @@ public final class Canvas {
         for (int s = 0; s < segs; s++) {
             double a0 = 2 * Math.PI * s / segs, a1 = 2 * Math.PI * (s + 1) / segs;
             V d0 = u.mul(Math.cos(a0)).add(v.mul(Math.sin(a0))), d1 = u.mul(Math.cos(a1)).add(v.mul(Math.sin(a1)));
+            if (soft) {
+                for (int half = -1; half < 1; half++) {
+                    double r0 = Math.max(0, radius + half * halfWidth), r1 = Math.max(0, radius + (half + 1) * halfWidth);
+                    double v0 = (r0 - radius) / halfWidth, v1 = (r1 - radius) / halfWidth;
+                    V p = center.sub(camera);
+                    softQuad(glow, LINE, LINE + 1, color & 0xFFFFFF, unit16(alpha) | unit16(alpha) << 16, 0xFFFFFFFF,
+                            p.add(d0.mul(r0)), 0, v0, p.add(d0.mul(r1)), 0, v1, p.add(d1.mul(r1)), 1, v1, p.add(d1.mul(r0)), 1, v0);
+                }
+                continue;
+            }
             for (int k = 0; k + 1 < ACROSS.length; k++) {
                 double r0 = Math.max(0, radius + ACROSS[k] * halfWidth), r1 = Math.max(0, radius + ACROSS[k + 1] * halfWidth);
                 face(center.add(d0.mul(r0)), center.add(d0.mul(r1)), center.add(d1.mul(r1)), center.add(d1.mul(r0)),

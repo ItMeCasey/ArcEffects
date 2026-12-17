@@ -47,6 +47,48 @@ public final class RenderTypes {
     public static final RenderType SHADE = RenderType.create("arceffects_shade",
             RenderSetup.builder(SHADE_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).createRenderSetup());
 
+    private static RenderPipeline soft(String name, RenderPipeline.Snippet base, BlendFunction blend, boolean fog) {
+        return soft(name, base, blend, fog, false);
+    }
+
+    private static RenderPipeline soft(String name, RenderPipeline.Snippet base, BlendFunction blend, boolean fog, boolean pack) {
+        var b = RenderPipeline.builder(base)
+                .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/soft_" + name))
+                .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
+                .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.ENTITY)
+                .withColorTargetState(new ColorTargetState(blend))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                .withCull(true);
+        if (pack) {
+            b = b.withShaderDefine("PACK").withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2);
+        }
+        return (fog ? b : b.withShaderDefine("NO_FOG")).build();
+    }
+
+    public static final RenderPipeline SOFT_GLOW_PIPELINE = soft("glow", RenderPipelines.LIGHTNING_SNIPPET, BlendFunction.LIGHTNING, true);
+    public static final RenderPipeline SOFT_SHADE_PIPELINE = soft("shade", RenderPipelines.LIGHTNING_SNIPPET, BlendFunction.TRANSLUCENT, true);
+    public static final RenderPipeline SOFT_SKY_PIPELINE = soft("sky", RenderPipelines.DEBUG_FILLED_SNIPPET, BlendFunction.TRANSLUCENT, false);
+    public static final RenderPipeline PACK_GLOW_PIPELINE = soft("pack_glow", RenderPipelines.LIGHTNING_SNIPPET, BlendFunction.LIGHTNING, true, true);
+    public static final RenderPipeline PACK_SHADE_PIPELINE = soft("pack_shade", RenderPipelines.LIGHTNING_SNIPPET, BlendFunction.TRANSLUCENT, true, true);
+    public static final RenderPipeline PACK_SKY_PIPELINE = soft("pack_sky", RenderPipelines.DEBUG_FILLED_SNIPPET, BlendFunction.TRANSLUCENT, false, true);
+    public static final RenderType PACK_GLOW = RenderType.create("arceffects_pack_glow", RenderSetup.builder(PACK_GLOW_PIPELINE).createRenderSetup());
+    public static final RenderType PACK_SHADE = RenderType.create("arceffects_pack_shade", RenderSetup.builder(PACK_SHADE_PIPELINE).createRenderSetup());
+    public static final RenderType PACK_SKY = RenderType.create("arceffects_pack_sky", RenderSetup.builder(PACK_SKY_PIPELINE).createRenderSetup());
+    public static final RenderPipeline SOFT_OCCLUDER_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/soft_occluder"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
+            .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.ENTITY)
+            .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+            .withShaderDefine("NO_FOG")
+            .build();
+    public static final RenderType SOFT_OCCLUDER = RenderType.create("arceffects_soft_occluder", RenderSetup.builder(SOFT_OCCLUDER_PIPELINE).createRenderSetup());
+    public static final RenderType SOFT_GLOW = RenderType.create("arceffects_soft_glow", RenderSetup.builder(SOFT_GLOW_PIPELINE).createRenderSetup());
+    public static final RenderType SOFT_SHADE = RenderType.create("arceffects_soft_shade", RenderSetup.builder(SOFT_SHADE_PIPELINE).createRenderSetup());
+    public static final RenderType SOFT_SKY = RenderType.create("arceffects_soft_sky", RenderSetup.builder(SOFT_SKY_PIPELINE).createRenderSetup());
+
     private RenderTypes() {
     }
 
