@@ -7,7 +7,7 @@
 ARCEFFECTS_PORT picks another port, so two runs do not meet. Gradle finds the Java each build needs through its toolchains.
 
 The server runs headless from a copy of the project in %TEMP%, with a datapack of test effects and triggers plus
-examples/datapack. The client runs hidden and muted, sets off each trigger, checks what arrives and saves a few frames to
+examples/datapack exactly as it is checked in (its pack.mcmeta has to suit every version). The client runs hidden and muted, sets off each trigger, checks what arrives and saves a few frames to
 %TEMP%/arceffects-scripting-frames-<module>/. Both quit by themselves.
 ARCEFFECTS_PORT picks another port.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
@@ -113,8 +113,6 @@ shutil.copy(eula, run / "eula.txt")
     "function-permission-level=4\nop-permission-level=4\nenforce-secure-profile=false\n")
 write_pack(run / "world" / "datapacks" / "arcfxtest")
 shutil.copytree(ROOT / "examples" / "datapack", run / "world" / "datapacks" / "arcfxexamples")
-if MC in OLD_PACK_FORMATS or MIN_FORMAT != 121:  # the example pack's own pack.mcmeta is in 26.3's format
-    mcmeta(run / "world" / "datapacks" / "arcfxexamples")
 # the dev client is called Dev; it needs to be an operator
 digest = bytearray(hashlib.md5(b"OfflinePlayer:Dev").digest())
 digest[6] = digest[6] & 0x0F | 0x30
