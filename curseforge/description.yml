@@ -1,0 +1,41 @@
+folder: ArcEffects
+name: Arc Effects
+discord: https://discord.gg/yxwzDjvJUx
+wiki: https://itmecasey.com/wiki/arceffects/
+summary: Beams, lightning, fire, explosions, weather and particles for Minecraft mods.
+intro: 'Most effects show up through the mods that use it, such as Arc Driller. On its own it adds two optional looks: generated clouds
+  and replacement particles.'
+sections:
+- header: features
+  title: Features
+  text: '- **Beams** that follow a hand, an entity or a block: laser, plasma, lightning, railgun, tether and more.
+
+    - **Fire and water** beams, flamethrowers and standing flames in any color.
+
+    - **Explosions and hits:** shockwaves, bullets, pulses and hit markers.
+
+    - **Weather:** lightning strikes, tornadoes and smoke columns.
+
+    - **Screen effects:** camera shake, recoil, FOV kick and edge flashes.
+
+    - **Generated clouds** with `/arcclouds` and **replacement particles** with `/arcparticles`. Both are off until you turn them on.'
+- header: dev
+  title: For mod makers
+  text: "Play an effect from the server and every player nearby sees it.\n\n```java\nArcEffects.preset(\"plasma\")\n        .from(Anchor.hand(player,\
+    \ InteractionHand.MAIN_HAND))\n        .to(Anchor.look(player, 16))\n        .color(0x33FF88)\n        .life(40)\n        .play(level);\n\
+    ```"
+- header: compat
+  title: Compatibility
+  text: '- Requires [Barely Core](https://www.curseforge.com/minecraft/mc-mods/barely-core)'
+faq:
+- - Do I need this?
+  - If a mod you play lists it as a dependency, yes.
+- - Does it need to be on the server?
+  - Yes, on the server and on every client.
+- - Can I use it in my modpack?
+  - Yes.
+series: Arc
+related:
+- ArcDriller
+- ArcRifle
+- ArcTranslocators
