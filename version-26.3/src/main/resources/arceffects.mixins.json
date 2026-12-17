@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.itmecasey.arceffects.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ClientLevelMixin", "CloudRendererMixin", "LightmapMixin", "ParticleEngineMixin"],
+  "client": ["ClientLevelMixin", "CloudRendererMixin", "CloudOrderMixin", "LightmapMixin", "ParticleEngineMixin"],
   "injectors": {"defaultRequire": 1}
 }

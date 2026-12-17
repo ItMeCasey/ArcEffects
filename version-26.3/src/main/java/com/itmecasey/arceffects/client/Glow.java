@@ -43,6 +43,9 @@ final class Glow {
             // standing in for several lights can take a face past full, so it is drawn in as many layers as that needs
             double most = Math.max(Math.max(f.alpha[0], f.alpha[1]), Math.max(f.alpha[2], f.alpha[3])) * power;
             int layers = Math.max(1, (int) Math.ceil(most));
+            if (most < 1.0 / 255) {
+                continue;
+            }
             double each = power / layers;
             for (int n = 0; n < layers; n++) {
                 g.face(k[0], k[1], k[2], k[3], color, f.alpha[0] * each, f.alpha[1] * each, f.alpha[2] * each, f.alpha[3] * each);
