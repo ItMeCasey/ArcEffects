@@ -99,3 +99,36 @@ Everything listed for 1.21.1, and:
 2. `python scripts/check_core_usage.py` passes.
 3. `python scripts/scripting_test.py <loader>-<mc>` prints `SCRIPTTEST DONE failures=0`.
 4. `python scripts/server_test.py <loader>-<mc>` still passes, so the existing API is unchanged.
+
+## The ModJS global
+
+`ArcEffects` in ModJS scripts (docs/scripting.md) comes after authored effects work on a build. Wire it in this order.
+
+Already shared, needs nothing: `common/src/main/java/com/itmecasey/arceffects/script/modjs/` (the global, the play builder and the
+reflection bridge; plain Java 17, no Minecraft, ModJS or Rhino imports) and `Layer.beamLike` in common.
+
+Per `version-<mc>/`:
+
+1. Copy `server/script/ScriptBackend.java` from `version-26.3`. It is the only new class with Minecraft imports; the renames are
+   the same as for the rest of `server/script/` (on 1.21.1 and 1.20.1 `ResourceKey.identifier()` is `location()`; check
+   `MinecraftServer.isSameThread`, `Vec3.atCenterOf` and `Entity.level()`).
+2. Apply the `ScriptRuntime` diff: `server()`, the `start` point on `Running`, and the `play` overload that takes it.
+3. Apply the `Steps.point` diff: with no source entity, `self` and `hand` are at `running.start` when it is set.
+4. In `ArcEffectsMod.init()`, after `ScriptRuntime.install()`:
+   `ModJsBridge.install(ScriptBackend::new)` (fully qualified as in 26.3).
+5. For the in-game check: copy `dev/ModJsTestClient.java` and the `ARCEFFECTS_MODJSTEST` branch in `ArcEffectsMod.dev`.
+
+Per loader module:
+
+6. NeoForge and Forge: add the optional `modjs` dependency with `ordering` `BEFORE` to the mods.toml, as in the 26.3 templates.
+   ModJS runs startup scripts while it is constructed, so without this startup scripts do not see the global.
+   Fabric: `"suggests": {"modjs": "*"}` in `fabric.mod.json`.
+7. In `build.gradle`, add `java.srcDir '../common/src/testModjs/java'` to the `test` source set and
+   `testImplementation "org.mozilla:rhino:1.7.15"` (use the `rhino_version` of that build's ModJS module). Without both, the bridge
+   tests are simply not compiled. `ModJsBridgeTest.onlyTheBridgePackageKnowsAboutModJs` reads `../version-26.3`; that is fine as is.
+
+Done when, on top of the list above: `python scripts/modjs_test.py <loader>-<mc> <path to that build's ModJS jar>` prints
+`SCRIPTTEST DONE failures=0` and every `SCRIPTTEST PASS` line after it. The test server uses port 8809; `ARCEFFECTS_PORT` overrides it.
+
+KubeJS and CraftTweaker bridges should reuse `ScriptApi` and `ScriptBackend` with their own owner name, so the method names, the
+messages and the behavior stay the same in all three.
