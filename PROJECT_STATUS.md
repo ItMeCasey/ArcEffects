@@ -42,6 +42,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] CraftTweaker bridge where supported (w:2)
 - [x] ModJS global with docs and tests, checked in game with ModJS on NeoForge, Forge and Fabric 26.3: docs/scripting.md, `scripts/modjs_test.py` (w:3)
 - [ ] ModJS global on the other 14 builds, docs/porting-scripting.md (w:2)
+- [x] CraftTweaker (ZenScript) support on the four builds CraftTweaker exists for, checked in game with it: docs/scripting.md, `scripts/crafttweaker_test.py` (w:2)
 - [ ] KubeJS bridge (w:2)
 
 ## Adoption

@@ -252,3 +252,138 @@ The same message is only logged once per reload, so a mistake inside a tick even
 - Damage, fire, knockback, healing and potions can be switched off by the server owner with `allowGameplayActions = false` in
   `arceffects-scripting.toml`, and `break_blocks` is off until they set `allowBlockBreaking = true`.
 - Operators can try any effect with `/arcfx play <id>` and see what is loaded with `/arcfx list`.
+
+## CraftTweaker
+
+With [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker) installed, ZenScript gets the same calls as the
+ModJS global above, under the same names. CraftTweaker is optional: Arc Effects works the same without it.
+
+Available where CraftTweaker is: 1.21.1 on NeoForge and Fabric, and 1.20.1 on Forge and Fabric. There is no CraftTweaker for
+Forge 1.21.1 or for the 26.x versions.
+
+Put the examples in a `.zs` file in the `scripts/` folder, for example `scripts/effects.zs`, then run `/reload`. Every file starts
+with the import:
+
+```zenscript
+import mods.arceffects.ArcEffects;
+```
+
+### An effect and what sets it off
+
+Effects and triggers are what a datapack file contains ([effects.md](effects.md)), written as a ZenScript map. Keep the keys in
+quotes: some of them, such as `match`, are words ZenScript reserves.
+
+```zenscript
+import mods.arceffects.ArcEffects;
+
+ArcEffects.define("mypack:void_strike", {
+    "layers": [
+        {"type": "beam", "path": "helix", "style": "laser", "color": "#9b5cff", "life": 25},
+        {"preset": "explosion", "at": 6, "color": "#8a2bff", "radius": 3},
+        {"type": "sound", "at": 6, "sound": "minecraft:entity.wither.shoot", "pitch": 0.7},
+        {"type": "screen", "at": 6, "shake": 5, "radius": 24},
+        {"type": "damage", "at": 8, "amount": 8, "radius": 4},
+        {"type": "potion", "at": 8, "effect": "minecraft:slowness", "seconds": 4, "radius": 4}
+    ]
+});
+
+ArcEffects.trigger("mypack:staff", {
+    "on": "item_use",
+    "match": {"item": "minecraft:blaze_rod"},
+    "play": "mypack:void_strike",
+    "cooldown": 30
+});
+```
+
+JSON text works too, if you would rather paste a datapack file in:
+
+```zenscript
+import mods.arceffects.ArcEffects;
+
+ArcEffects.define("mypack:spark", "{\"preset\": \"burst\", \"color\": \"#40ff90\"}");
+ArcEffects.trigger("mypack:spark", "{\"on\": \"block_break\", \"match\": {\"block\": \"minecraft:glowstone\"}, \"play\": \"mypack:spark\"}");
+```
+
+### Play an effect yourself
+
+`ArcEffects.play(...)` takes a preset, an effect id or a map, the same chain of calls as in ModJS, and `.start()`. A good place for
+it is the function of `ArcEffects.on`, which hands you the player and the position:
+
+```zenscript
+import mods.arceffects.ArcEffects;
+
+ArcEffects.define("mypack:wand", {"preset": "burst", "color": "#ffb030"});
+ArcEffects.trigger("mypack:wand", {"on": "item_use", "match": {"item": "minecraft:stick"}, "play": "mypack:wand", "cooldown": 10});
+
+ArcEffects.on("start", "mypack:wand", (event) => {
+    ArcEffects.play("lightning").from(event.player).toLook(48).width(2).color("#40ff60").start();
+});
+```
+
+Numbers work as places too: `ArcEffects.play("helix").from(0.5, 70.0, 0.5).to(0.5, 90.0, 0.5).start();`
+
+### Stop an effect
+
+```zenscript
+import mods.arceffects.ArcEffects;
+import mods.arceffects.ArcEffectHandle;
+
+val shields = new ArcEffectHandle[string]();
+
+ArcEffects.define("mypack:shield_key", {"preset": "burst", "color": "#40c8ff"});
+ArcEffects.trigger("mypack:shield_key", {"on": "item_use", "match": {"item": "minecraft:heart_of_the_sea"}, "play": "mypack:shield_key", "cooldown": 10});
+
+ArcEffects.on("start", "mypack:shield_key", (event) => {
+    if ("dome" in shields && shields["dome"].running()) {
+        shields["dome"].stop();
+    } else {
+        shields["dome"] = ArcEffects.play("dome").at(event.player).color("#40c8ff").start();
+    }
+});
+```
+
+### Screens and clouds
+
+```zenscript
+import mods.arceffects.ArcEffects;
+
+ArcEffects.on("end", "mypack:void_strike", (event) => {
+    if (event.reason == "finished" && event.hasPlayer) {
+        ArcEffects.shake(event.player, 4, 20);
+        ArcEffects.flash(event.player, "#8a2bff", 40, 0.6);
+        ArcEffects.clouds(event.player, "storm");
+    }
+});
+```
+
+### Everything in ZenScript
+
+| Call | Does | Gives back |
+|---|---|---|
+| `ArcEffects.play(what)` | A preset, an effect id, a map or JSON text. Chain `at` `from` `to` `toLook` `dimension` `color` `width` `radius` `scale` `intensity` `speed` `count` `life` `light`, then `start()` | `start()` gives an `ArcEffectHandle`: `stop()`, `running()`, `effect`, `id` |
+| `ArcEffects.define(id, effect)` | Adds or replaces an effect (map or JSON text) | `true` if it was accepted |
+| `ArcEffects.trigger(id, trigger)` | Adds or replaces a trigger (map or JSON text) | `true` if it was accepted |
+| `ArcEffects.removeEffect(id)`, `removeTrigger(id)` | Takes back what these scripts defined or disabled under that id | `true` if there was anything |
+| `ArcEffects.disableEffect(id)`, `disableTrigger(id)` | Switches one off, including one from a datapack | `true` |
+| `ArcEffects.exists(id)` | Whether there is an effect with this id | `true` or `false` |
+| `ArcEffects.effects()`, `triggers()`, `presets()` | The ids, and the preset names | `string[]` |
+| `ArcEffects.stop()`, `stop(id)`, `stop(handle)` | Stops every effect, every play of one id, or one play | how many |
+| `ArcEffects.on("start", fn)`, `on("end", id, fn)` | Calls `fn` when effects start or end. Both events take the id or leave it out | `true` |
+| `ArcEffects.shake(who, degrees, ticks)`, `recoil`, `fov` | Camera shake, a kick upward, a field-of-view kick. `ticks` can be left out | `true` if it was done |
+| `ArcEffects.flash(who, color, ticks, amount)` | A flash around the screen edges. `ticks` and `amount` (0 to 1) can be left out | `true` if it was done |
+| `ArcEffects.clouds(who, style)`, `clouds(style)` | Generated clouds for one player, or for everyone | `true` if it was done |
+
+`who` is a player, a player's name or `"all"`. A place in `at`, `from` and `to` is an entity or player, a player's name, a
+`BlockPos`, a `Vec3` or three numbers. The event a function gets has `effect`, `handle`, `player`, `entity`, `target`, `x`, `y`, `z`,
+`dimension` and `reason` (`"finished"` or `"stopped"` in an end event). An effect does not have to have a player, an entity or a
+target: ask `event.hasPlayer`, `event.hasEntity` or `event.hasTarget` before using one.
+
+### Good to know
+
+- The numbers in one list have to be of one kind. If one has a decimal point, give them all one: `"offset": [0.0, 1.5, 0.0]`,
+  not `[0, 1.5, 0]`.
+- `/reload` drops what the scripts defined and listened to and runs them again, so nothing doubles up.
+- `play`, `stop`, `shake` and the other calls that do something in the world need the world to be running: put them inside
+  `ArcEffects.on` or a CraftTweaker event. `define`, `trigger` and `on` belong at the top level of the file.
+- A mistake never stops the rest of your script. It is written to `logs/crafttweaker.log` and the game's log, with the file and line.
+- CraftTweaker has to be on the server and on the players' games, as CraftTweaker itself asks for.
