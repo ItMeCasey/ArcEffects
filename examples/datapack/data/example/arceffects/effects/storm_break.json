@@ -1,0 +1,8 @@
+{
+  "layers": [
+    {"type": "clouds", "style": "storm", "who": "self"},
+    {"type": "screen", "who": "self", "flash": "#c8d8ff", "flash_amount": 0.45, "life": 18},
+    {"preset": "lightning_strike", "at": 15, "scatter": 40, "repeat": {"times": 10, "every": 27}},
+    {"preset": "tornado", "at": 60, "life": 260, "from": {"at": "origin", "offset": [36, 0, 24]}}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "on": "block_click",
+  "match": {"block": "minecraft:lodestone", "item": "minecraft:amethyst_shard"},
+  "play": "example:altar_ritual",
+  "cooldown": 200
+}

@@ -1,0 +1,7 @@
+{
+  "on": "block_ambient",
+  "match": {"block": "minecraft:lodestone"},
+  "play": "example:altar_idle",
+  "range": 20,
+  "max": 8
+}

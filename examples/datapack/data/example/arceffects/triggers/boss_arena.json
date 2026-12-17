@@ -1,0 +1,8 @@
+{
+  "on": "enter_area",
+  "area": {"center": [1000, 70, 1000], "radius": 12},
+  "match": {"dimension": "minecraft:overworld"},
+  "play": "example:boss_entrance",
+  "at": "self",
+  "cooldown": 2400
+}

@@ -1,0 +1,12 @@
+{
+  "layers": [
+    {"type": "sound", "sound": "minecraft:block.beacon.activate", "pitch": 1.3},
+    {"preset": "vortex", "color": "#40ffc0", "radius": 2.6, "life": 90, "from": {"at": "origin", "offset": [0, 1, 0]}},
+    {"type": "beam", "path": "bezier", "style": "motes", "color": "#a0ffe0", "life": 70, "from": {"at": "origin", "offset": [0, 1.4, 0]}, "to": "self"},
+    {"preset": "pillar", "at": 60, "color": "#40ffc0", "radius": 1.2, "life": 60},
+    {"type": "sparks", "at": 60, "color": "#e0fff5", "radius": 4, "count": 48, "life": 40, "gravity": 0.2, "from": {"at": "origin", "offset": [0, 2, 0]}},
+    {"type": "sound", "at": 60, "sound": "minecraft:block.amethyst_block.resonate", "volume": 2},
+    {"type": "heal", "at": 60, "who": "self", "amount": 10},
+    {"type": "potion", "at": 60, "who": "self", "effect": "minecraft:regeneration", "seconds": 10}
+  ]
+}

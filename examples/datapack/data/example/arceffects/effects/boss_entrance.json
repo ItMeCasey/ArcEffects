@@ -1,0 +1,15 @@
+{
+  "layers": [
+    {"type": "sound", "sound": "minecraft:entity.wither.spawn", "volume": 3, "pitch": 0.7},
+    {"type": "ring", "grow": false, "color": "#ff3020", "radius": 4.5, "width": 1.2, "life": 130},
+    {"preset": "charge_up", "color": "#ff3020", "radius": 3, "life": 50, "from": {"at": "origin", "offset": [0, 1.5, 0]}},
+    {"type": "puffs", "color": "#3a0808", "outer": "#050202", "radius": 4, "count": 26, "life": 120, "rise": 0.5},
+
+    {"preset": "lightning_strike", "at": 30, "color": "#ff6050", "scatter": 7, "repeat": {"times": 4, "every": 8}},
+
+    {"preset": "pillar", "at": 62, "color": "#ff3020", "radius": 1.8, "life": 70},
+    {"preset": "shockwave", "at": 62, "color": "#ff6040", "radius": 12, "life": 34},
+    {"type": "screen", "at": 62, "shake": 9, "fov": 8, "flash": "#ff2010", "flash_amount": 0.5, "life": 28, "radius": 40},
+    {"type": "knockback", "at": 62, "who": "nearby", "radius": 9, "strength": 1.4, "up": 0.5, "include_self": true}
+  ]
+}
