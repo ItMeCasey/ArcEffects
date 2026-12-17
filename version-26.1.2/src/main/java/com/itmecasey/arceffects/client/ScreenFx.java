@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.client;
 
+import com.itmecasey.arceffects.core.EdgeFlash;
 import com.itmecasey.arceffects.net.ScreenPayload;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,32 +76,18 @@ public final class ScreenFx {
             if (a.fx.kind() != ScreenPayload.FLASH || p < 0 || p >= 1) {
                 continue;
             }
-            int w = g.guiWidth(), h = g.guiHeight(), cell = 2;
-            double base = Math.min(w, h) * 0.2, reach = base * 1.75, t = now * 0.035;
+            double t = now * 0.035;
             double peak = Math.min(1, a.fx.amount()) * Math.min(1, (now - a.start) / 2) * Math.pow(1 - p, 1.3) * 1.15;
-            int rgb = a.fx.color() & 0xFFFFFF;
-            double scale = 5.0 / Math.min(w, h);
-            for (int y = 0; y < h; y += cell) {
-                for (int x = 0; x < w; x += cell) {
-                    if (x > reach && x < w - reach && y > reach && y < h - reach) {
-                        continue;
-                    }
-                    double nx = x * scale, ny = y * scale;
-                    // the noise is sampled through another noise, which is what makes it swirl instead of slide
-                    double wx = noise(nx + t, ny + 7.3), wy = noise(nx + 3.1, ny - t);
-                    double n = 0.65 * noise(nx + 1.6 * wx, ny + 1.6 * wy - t * 0.7) + 0.35 * noise(nx * 2.3 - t * 1.3, ny * 2.3 + 1.6 * wx);
-                    double edge = smoothMin(smoothMin(x, w - x, base * 0.35), smoothMin(y, h - y, base * 0.35), base * 0.35);
-                    double depth = base * (0.25 + 1.5 * n);
-                    double f = 1 - Math.max(0, edge) / depth;
-                    if (f <= 0) {
-                        continue;
-                    }
-                    int alpha = (int) (255 * peak * f * f * (3 - 2 * f) * (0.55 + 0.75 * n));
-                    if (alpha > 1) {
-                        g.fill(x, y, x + cell, y + cell, Math.min(255, alpha) << 24 | rgb);
-                    }
+            // the game compares each new element with every earlier one in its stratum, so the rectangles get short strata
+            int[] placed = new int[1];
+            g.nextStratum();
+            EdgeFlash.draw(g.guiWidth(), g.guiHeight(), t, peak, a.fx.color(), (x0, y0, x1, y1, argb) -> {
+                if (++placed[0] % 256 == 0) {
+                    g.nextStratum();
                 }
-            }
+                g.fill(x0, y0, x1, y1, argb);
+            });
+            g.nextStratum();
         }
     }
 
@@ -125,27 +112,5 @@ public final class ScreenFx {
                 }
             }
         }
-    }
-
-    private static double smoothMin(double a, double b, double k) {
-        double h = Math.max(0, k - Math.abs(a - b)) / k;
-        return Math.min(a, b) - h * h * k * 0.25;
-    }
-
-    /** Smooth value noise, 0 to 1. */
-    private static double noise(double x, double y) {
-        int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
-        double fx = x - ix, fy = y - iy;
-        fx = fx * fx * (3 - 2 * fx);
-        fy = fy * fy * (3 - 2 * fy);
-        double top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * fx;
-        double bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * fx;
-        return top + (bottom - top) * fy;
-    }
-
-    private static double hash(int x, int y) {
-        int h = x * 374761393 + y * 668265263;
-        h = (h ^ (h >>> 13)) * 1274126177;
-        return ((h ^ (h >>> 16)) & 0xFFFF) / 65535.0;
     }
 }
