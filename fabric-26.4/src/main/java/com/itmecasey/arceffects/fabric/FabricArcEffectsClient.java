@@ -18,10 +18,12 @@ import net.minecraft.resources.Identifier;
 public final class FabricArcEffectsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        EffectManager.useShaders();
+        com.itmecasey.arceffects.client.CloudShader.enable();
         RenderTypes.register();
         ArcEffectsClient.init();
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> EffectManager.submit(context.poseStack(), context.submitNodeCollector(),
-                context.levelState().cameraRenderState.pos, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+                context.levelState().cameraRenderState.pos, context.levelState().cameraRenderState.viewRotationMatrix, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("arceffects", "screen"), ScreenFx::draw);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> ArcEffectsClient.commands(
                 (name, action) -> dispatcher.register(ClientCommands.literal(name[0]).then(ClientCommands.literal(name[1]).executes(context -> {

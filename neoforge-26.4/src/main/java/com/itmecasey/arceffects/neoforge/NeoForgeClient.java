@@ -21,12 +21,18 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /** Client-only hooks that Barely Core has no counterpart for. */
 @EventBusSubscriber(modid = ArcEffectsMod.MODID, value = Dist.CLIENT)
 public final class NeoForgeClient {
+    static {
+        // this version compiles pipelines on first use, so there is nothing to register: only say the passes are hooked up
+        EffectManager.useShaders();
+        com.itmecasey.arceffects.client.CloudShader.enable();
+    }
+
     private NeoForgeClient() {
     }
 
     @SubscribeEvent
     public static void geometry(SubmitCustomGeometryEvent event) {
-        EffectManager.submit(event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState.pos,
+        EffectManager.submit(event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState.pos, event.getLevelRenderState().cameraRenderState.viewRotationMatrix,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
@@ -73,6 +79,26 @@ public final class NeoForgeClient {
     private static int particles(boolean on) {
         ArcParticles.setEnabled(on);
         return 1;
+    }
+
+    @SubscribeEvent
+    public static void afterLevel(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) {
+        EffectManager.drawAfterPack(event.getModelViewMatrix());
+    }
+
+    @SubscribeEvent
+    public static void afterTranslucents(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures event) {
+        EffectManager.drawInLevel(event.getRenderPass());
+    }
+
+    @SubscribeEvent
+    public static void fog(ViewportEvent.ComputeFogColor event) {
+        float storm = com.itmecasey.arceffects.client.CloudShader.fogStorm();
+        if (storm > 0 && Minecraft.getInstance().level != null && Minecraft.getInstance().level.dimensionType().hasSkyLight()) {
+            event.setRed(event.getRed() + (0.215F - event.getRed()) * storm);
+            event.setGreen(event.getGreen() + (0.235F - event.getGreen()) * storm);
+            event.setBlue(event.getBlue() + (0.245F - event.getBlue()) * storm);
+        }
     }
 
     @SubscribeEvent

@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class LevelRendererMixin {
     @Inject(method = "submitFeatures", at = @At("TAIL"))
     private void arceffects$effects(LevelRenderState state, SubmitNodeCollector collector, boolean flag, CallbackInfo info) {
-        EffectManager.submit(new PoseStack(), collector, state.cameraRenderState.pos,
+        EffectManager.submit(new PoseStack(), collector, state.cameraRenderState.pos, state.cameraRenderState.viewRotationMatrix,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 }
