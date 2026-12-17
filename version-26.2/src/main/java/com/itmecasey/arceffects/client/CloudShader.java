@@ -37,7 +37,83 @@ public final class CloudShader {
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .withCull(false)
             .build();
+    public static final RenderPipeline BAKE_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/clouds_bake"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/clouds_legacy"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/clouds_legacy"))
+            .withShaderDefine("BAKE")
+            .withVertexBinding(0, DefaultVertexFormat.POSITION)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    public static final RenderPipeline VIEW_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/clouds_view"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/clouds_legacy"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/clouds_view_legacy"))
+            .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0_SAMPLER1)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+    private static final int WIDTH = 3072, HEIGHT_PX = 768;
+    /** How long one new sky takes to make, in seconds. It is made a strip per frame, so this also spreads the cost. */
+    private static final double CYCLE = 0.9;
+
+    /** One baked sky, and where and when it was seen from. */
+    private static final class Sky {
+        com.mojang.blaze3d.textures.GpuTexture texture;
+        com.mojang.blaze3d.textures.GpuTextureView view;
+        Vec3 from = Vec3.ZERO;
+        double ticks, drift;
+        Matrix4f settings = new Matrix4f();
+        Vector4f tint = new Vector4f();
+        Vector3f horizon = new Vector3f();
+    }
+
+    private static Sky previous, shown, making;
+    private static com.mojang.blaze3d.textures.GpuTexture bakeDepth;
+    private static com.mojang.blaze3d.textures.GpuTextureView bakeDepthView;
+    private static com.mojang.blaze3d.textures.GpuSampler sampler;
+    private static Clouds.Style baked;
+    private static int column;
+    private static long lastFrame;
     private static GpuBuffer quad;
+
+    private static Sky newSky() {
+        Sky sky = new Sky();
+        var device = RenderSystem.getDevice();
+        sky.texture = device.createTexture(() -> "Arc Effects sky", 15, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, WIDTH, HEIGHT_PX, 1, 1);
+        sky.view = device.createTextureView(sky.texture);
+        return sky;
+    }
+
+    private static void snapshot(Sky sky, Vec3 camera, double ticks, double drift, Matrix4f settings, Vector4f tint, Vector3f horizon) {
+        sky.from = camera;
+        sky.ticks = ticks;
+        sky.drift = drift;
+        sky.settings = new Matrix4f(settings);
+        sky.tint = new Vector4f(tint);
+        sky.horizon = new Vector3f(horizon);
+    }
+
+    /** Renders columns [from, to) of a sky's texture. */
+    private static void bake(Sky sky, int from, int to, GpuBuffer indexBuffer, RenderSystem.AutoStorageIndexBuffer indices) {
+        var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(), sky.tint, sky.horizon, sky.settings);
+        try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Arc Effects cloud bake",
+                sky.view, Optional.empty(), bakeDepthView, OptionalDouble.of(0.0))) {
+            pass.setPipeline(BAKE_PIPELINE);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            pass.enableScissor(from, 0, to - from, HEIGHT_PX);
+            pass.setVertexBuffer(0, quad.slice());
+            pass.setIndexBuffer(indexBuffer, indices.type());
+            pass.drawIndexed(6, 1, 0, 0, 0);
+        }
+    }
     private static boolean enabled;
 
     /** Called by a loader that draws the sky pass for these. Until then, clouds are the older geometry. */
@@ -110,15 +186,68 @@ public final class CloudShader {
         float gray = Math.max(rain, thunder);
         Vector3f horizon = new Vector3f(0.70F, 0.79F, 0.92F).lerp(new Vector3f(0.45F, 0.48F, 0.53F), gray).mul(0.06F + 0.94F * daylight);
         Vector4f tint = new Vector4f((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);
-        var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(viewRotation), tint, horizon, settings);
         var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         var indexBuffer = indices.getBuffer(6);
         var target = minecraft.gameRenderer.mainRenderTarget();
+        double drift = ticks / 20 * s.speed();
+        double thick = s.size() * 0.5;
+        // up in or above the layer there is no single sky to bake, so it is marched directly
+        boolean direct = camera.y > s.height() - 6;
+        Matrix4f uniforms;
+        if (direct) {
+            uniforms = settings;
+        } else {
+            if (previous == null) {
+                previous = newSky();
+                shown = newSky();
+                making = newSky();
+                bakeDepth = device.createTexture(() -> "Arc Effects sky depth", 15, target.getDepthTexture().getFormat(), WIDTH, HEIGHT_PX, 1, 1);
+                bakeDepthView = device.createTextureView(bakeDepth);
+                sampler = device.createSampler(com.mojang.blaze3d.textures.AddressMode.REPEAT, com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
+                        com.mojang.blaze3d.textures.FilterMode.LINEAR, com.mojang.blaze3d.textures.FilterMode.LINEAR, 1, OptionalDouble.empty());
+            }
+            long now = System.nanoTime();
+            double dt = Math.min(0.1, (now - lastFrame) / 1e9);
+            lastFrame = now;
+            if (!s.equals(baked) || shown.from.distanceToSqr(camera) > 96 * 96) {
+                // a new style, or a long jump: make the whole sky now
+                baked = s;
+                column = 0;
+                for (Sky sky : new Sky[] {previous, shown}) {
+                    snapshot(sky, camera, ticks, drift, settings, tint, horizon);
+                    bake(sky, 0, WIDTH, indexBuffer, indices);
+                }
+                snapshot(making, camera, ticks, drift, settings, tint, horizon);
+            }
+            if (column == 0) {
+                snapshot(making, camera, ticks, drift, settings, tint, horizon);
+            }
+            int next = Math.min(WIDTH, column + Math.max(4, (int) (WIDTH * dt / CYCLE)));
+            bake(making, column, next, indexBuffer, indices);
+            column = next;
+            if (column >= WIDTH) {
+                Sky done = making;
+                making = previous;
+                previous = shown;
+                shown = done;
+                column = 0;
+            }
+            uniforms = new Matrix4f(
+                    (float) (camera.x - previous.from.x - (drift - previous.drift)), (float) (camera.y - previous.from.y), (float) (camera.z - previous.from.z), column / (float) WIDTH,
+                    (float) (camera.x - shown.from.x - (drift - shown.drift)), (float) (camera.y - shown.from.y), (float) (camera.z - shown.from.z), (float) (s.height() + thick - camera.y),
+                    (float) Math.min(1, Math.max(thunder, s.flicker() * 0.95)), (float) s.flicker(), (float) (ticks % 200000), daylight,
+                    (float) (camera.x - drift), (float) s.size(), (float) camera.z, 0);
+        }
+        var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(viewRotation), tint, horizon, uniforms);
         try (var pass = device.createCommandEncoder().createRenderPass(() -> "Arc Effects clouds",
                 target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-            pass.setPipeline(PIPELINE);
+            pass.setPipeline(direct ? PIPELINE : VIEW_PIPELINE);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
+            if (!direct) {
+                pass.bindTexture("Sampler0", previous.view, sampler);
+                pass.bindTexture("Sampler1", shown.view, sampler);
+            }
             pass.setVertexBuffer(0, quad.slice());
             pass.setIndexBuffer(indexBuffer, indices.type());
             pass.drawIndexed(6, 1, 0, 0, 0);

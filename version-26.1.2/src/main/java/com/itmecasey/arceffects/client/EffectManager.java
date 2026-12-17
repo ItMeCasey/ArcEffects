@@ -88,6 +88,19 @@ public final class EffectManager {
         return blankDepthView;
     }
     private static boolean inLevel;
+    /** The game's cloud drawing for this frame, until it has run. */
+    private static Runnable clouds;
+
+    /** Wraps the game's cloud pass, so that it can be run early, ahead of the effects, and then not again. */
+    public static Runnable cloudPass(Runnable draw) {
+        clouds = draw;
+        return () -> {
+            if (clouds == draw) {
+                clouds = null;
+                draw.run();
+            }
+        };
+    }
     private static final int THREADS = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
     private static final java.util.concurrent.ExecutorService WORKERS = java.util.concurrent.Executors.newFixedThreadPool(THREADS, task -> {
         Thread thread = new Thread(task, "Arc Effects builder");
@@ -359,6 +372,12 @@ public final class EffectManager {
         inLevel = false;
         if (COUNTS[0] + COUNTS[1] + COUNTS[2] + COUNTS[3] == 0) {
             return;
+        }
+        // the game draws its clouds later, where they would paint over anything that lets light through
+        Runnable first = clouds;
+        clouds = null;
+        if (first != null) {
+            first.run();
         }
         var target = Minecraft.getInstance().getMainRenderTarget();
         try (var pass = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Arc Effects",

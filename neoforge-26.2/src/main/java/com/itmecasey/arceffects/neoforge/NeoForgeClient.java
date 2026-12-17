@@ -38,6 +38,8 @@ public final class NeoForgeClient {
         event.registerPipeline(RenderTypes.SOFT_SHADE_PIPELINE);
         event.registerPipeline(RenderTypes.SOFT_SKY_PIPELINE);
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.PIPELINE);
+        event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.BAKE_PIPELINE);
+        event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.VIEW_PIPELINE);
         event.registerPipeline(RenderTypes.SOFT_OCCLUDER_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_GLOW_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_SHADE_PIPELINE);

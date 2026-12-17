@@ -29,6 +29,14 @@ uniform sampler2D Sampler1;
 // These reproduce, point for point, the quads Canvas builds when there is no shader: the same sample positions, the same
 // many-sided circles, straight lines between samples and the same rounding to 8 bits at each sample.
 
+// profile() at the sample positions, so no pixel has to compute an exponential
+const float ACROSS_F[9] = float[](0.0000000, 0.1248291, 0.4345006, 0.8207035, 1.0000000, 0.8207035, 0.4345006, 0.1248291, 0.0000000);
+const float THIN_F[5] = float[](0.0000000, 0.4345006, 1.0000000, 0.4345006, 0.0000000);
+const float ORB_FULL_F[6] = float[](1.0000000, 0.9008525, 0.6576453, 0.3560857, 0.1094208, 0.0000000);
+const float ORB_SMALL_F[4] = float[](1.0000000, 0.6576453, 0.2226908, 0.0000000);
+const float ORB_DOT_F[3] = float[](1.0000000, 0.4345006, 0.0000000);
+const float CAP_F[5] = float[](1.0000000, 0.8207035, 0.4345006, 0.1248291, 0.0000000);
+
 float q8(float x) {
     return floor(clamp(x, 0.0, 1.0) * 255.0) / 255.0;
 }
@@ -54,15 +62,17 @@ float stroke(vec2 p, int k) {
     float w0 = float(extra.z) / 65535.0, w1 = float(extra.w) / 65535.0;
     float t = clamp(p.x, 0.0, 1.0), lat = p.y;
     float s = clamp(lat / max(mix(w0, w1, t), 1e-9), -1.0, 1.0);
-    float lo = -1.0, hi = 1.0;
-    int n = thin ? 5 : 9;
-    for (int i = 0; i < 8; i++) {
-        if (i >= n - 1) break;
-        float a = thin ? THIN[min(i, 4)] : ACROSS[i];
-        float b = thin ? THIN[min(i + 1, 4)] : ACROSS[i + 1];
-        if (s >= a) { lo = a; hi = b; }
+    float m = abs(s);
+    int i;
+    float lo, hi, flo, fhi;
+    if (thin) {
+        i = s < -0.45 ? 0 : s < 0.0 ? 1 : s < 0.45 ? 2 : 3;
+        lo = THIN[i]; hi = THIN[i + 1]; flo = THIN_F[i]; fhi = THIN_F[i + 1];
+    } else {
+        int j = m < 0.22 ? 0 : m < 0.45 ? 1 : m < 0.7 ? 2 : 3;
+        i = s < 0.0 ? 3 - j : 4 + j;
+        lo = ACROSS[i]; hi = ACROSS[i + 1]; flo = ACROSS_F[i]; fhi = ACROSS_F[i + 1];
     }
-    float flo = profile(abs(lo)), fhi = profile(abs(hi));
     float va = q8(A0 * flo), vb = q8(A0 * fhi), vc = q8(A1 * fhi), vd = q8(A1 * flo);
     float xa = lo * w0, xb = hi * w0, xc = hi * w1, xd = lo * w1;
     if (!reversed) {
@@ -94,23 +104,23 @@ float sided(vec2 p, int sides, float start) {
     return (p.x * d1.y - p.y * d1.x + d0.x * p.y - d0.y * p.x) / sin(step);
 }
 
-float samples4(float r, float A, float a, float b, float c, float d) {
-    return mix(q8(A * profile(a)), q8(A * profile(b)), (r - c) / (d - c));
-}
-
 float disc(float r, int k, float A) {
     if (r >= 1.0) return 0.0;
-    float lo = 0.0, hi = 1.0;
+    float lo, hi, flo, fhi;
     if (k == 5) {
-        for (int i = 0; i < 5; i++) if (r >= ORB_FULL[i]) { lo = ORB_FULL[i]; hi = ORB_FULL[i + 1]; }
+        int i = r < 0.16 ? 0 : r < 0.32 ? 1 : r < 0.5 ? 2 : r < 0.72 ? 3 : 4;
+        lo = ORB_FULL[i]; hi = ORB_FULL[i + 1]; flo = ORB_FULL_F[i]; fhi = ORB_FULL_F[i + 1];
     } else if (k == 6) {
-        for (int i = 0; i < 3; i++) if (r >= ORB_SMALL[i]) { lo = ORB_SMALL[i]; hi = ORB_SMALL[i + 1]; }
+        int i = r < 0.32 ? 0 : r < 0.6 ? 1 : 2;
+        lo = ORB_SMALL[i]; hi = ORB_SMALL[i + 1]; flo = ORB_SMALL_F[i]; fhi = ORB_SMALL_F[i + 1];
     } else if (k == 8) {
-        for (int i = 0; i < 4; i++) if (r >= CAP_FULL[i]) { lo = CAP_FULL[i]; hi = CAP_FULL[i + 1]; }
+        int i = r < 0.22 ? 0 : r < 0.45 ? 1 : r < 0.7 ? 2 : 3;
+        lo = CAP_FULL[i]; hi = CAP_FULL[i + 1]; flo = CAP_F[i]; fhi = CAP_F[i + 1];
     } else {
-        for (int i = 0; i < 2; i++) if (r >= ORB_DOT[i]) { lo = ORB_DOT[i]; hi = ORB_DOT[i + 1]; }
+        int i = r < 0.45 ? 0 : 1;
+        lo = ORB_DOT[i]; hi = ORB_DOT[i + 1]; flo = ORB_DOT_F[i]; fhi = ORB_DOT_F[i + 1];
     }
-    return samples4(r, A, lo, hi, lo, hi);
+    return mix(q8(A * flo), q8(A * fhi), (r - lo) / (hi - lo));
 }
 
 void main() {
