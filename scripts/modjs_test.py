@@ -4,9 +4,11 @@ real client connected to it.
     python scripts/modjs_test.py neoforge-26.3 path/to/modjs-neoforge-mc26.3-<version>.jar
     python scripts/modjs_test.py fabric-26.3 path/to/modjs-fabric-mc26.3-<version>.jar
 
-The server runs headless from a copy of the project in %TEMP%, with the ModJS jar in its mods folder. The client has no ModJS; it
+The server runs headless from a copy of the project in %TEMP%, with the ModJS jar in its mods folder. The client has no ModJS
+(except on forge-1.20.1, where both sides need it; give that build a ModJS jar with official names, not the reobfuscated one). It
 runs hidden and muted, uses the items the scripts listen for, checks what arrives and saves a frame to
 %TEMP%/arceffects-modjs-frames-<loader>-<mc>/. Both quit by themselves. ARCEFFECTS_PORT picks another port than 8809.
+On fabric-1.20.1 ModJS needs Fabric Loader 0.16.9: set loader_version to that in the module's gradle.properties for the run.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
 """
 import hashlib
@@ -88,6 +90,8 @@ def launcher(*args):
 
 result, text, launched = 1, "", False
 screens = FOLDER / "run" / "screenshots"
+# Forge 1.20.1 does not let a client without ModJS finish logging in to a server with it
+client_modjs = FOLDER / "run" / "mods" / MODJS.name if NAME == "forge-1.20.1" else None
 try:
     deadline = time.time() + 900
     while time.time() < deadline:
@@ -111,6 +115,9 @@ try:
         except PermissionError:
             time.sleep(3)
     (FOLDER / "run").mkdir(exist_ok=True)
+    if client_modjs:
+        client_modjs.parent.mkdir(exist_ok=True)
+        shutil.copy(MODJS, client_modjs)
     gradle = f'"{bash}" "{slot}" ./gradlew'
     command = f'cd /d "{FOLDER}" && set "ARCEFFECTS_MODJSTEST=127.0.0.1:{PORT}"&& set "ARCEFFECTS_MODJSDIR={run / 'modjs'}"&& {gradle} runClient -PdevTools --no-daemon'
     launcher("-Run", "-RunDir", str(FOLDER / "run"), "-Command", command)
@@ -130,6 +137,13 @@ try:
 finally:
     if launched:
         launcher("-Kill")
+    if client_modjs:
+        for _ in range(10):
+            try:
+                client_modjs.unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(3)
     if server.poll() is None:
         try:
             server.wait(timeout=30)
