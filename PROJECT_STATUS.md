@@ -65,3 +65,5 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] Test with Iris/Oculus shader packs on builds other than NeoForge 26.3 (w:2)
 - [ ] Play test: effects and clouds in motion, above the clouds, in terrain (w:2)
 - [ ] Merge to main and release (w:2)
+- [ ] Fix volumetric cloud cost: about 14 fps with any generated clouds on (w:4)
+- [ ] Fix pillar: clouds show through it (w:2)
