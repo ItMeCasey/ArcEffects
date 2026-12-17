@@ -15,6 +15,13 @@ Most effects show up through the mods that use it, such as Arc Driller. On its o
 - **Screen effects:** camera shake, recoil, FOV kick and edge flashes.
 - **Generated clouds** with `/arcclouds` and **replacement particles** with `/arcparticles`. Both are off until you turn them on.
 
+**Make your own effects, no Java needed:**
+
+- **Datapack effects** from a preset or a layered timeline: beams, explosions, sounds, screen shake and optional damage.
+- **Triggers** that set them off on item use, hits, kills, blocks, areas, weather and more.
+- **The `/arcfx` command** to play, stop, list and check effects.
+- **Scripting** with ModJS, KubeJS or CraftTweaker.
+
 ![For mod makers](https://raw.githubusercontent.com/ItMeCasey/ArcEffects/main/branding/banners/h_dev.png)
 
 Play an effect from the server and every player nearby sees it.
@@ -31,6 +38,7 @@ ArcEffects.preset("plasma")
 ![Compatibility](https://raw.githubusercontent.com/ItMeCasey/ArcEffects/main/branding/banners/h_compat.png)
 
 - Requires [Barely Core](https://www.curseforge.com/minecraft/mc-mods/barely-core)
+- Optional scripting with [ModJS](https://github.com/ItMeCasey/ModJS), and with [KubeJS](https://www.curseforge.com/minecraft/mc-mods/kubejs) and [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker) where those mods are available
 
 ![FAQ](https://raw.githubusercontent.com/ItMeCasey/ArcEffects/main/branding/banners/h_faq.png)
 
