@@ -43,7 +43,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] ModJS global with docs and tests, checked in game with ModJS on NeoForge, Forge and Fabric 26.3: docs/scripting.md, `scripts/modjs_test.py` (w:3)
 - [ ] ModJS global on the other 14 builds, docs/porting-scripting.md (w:2)
 - [x] CraftTweaker (ZenScript) support on the four builds CraftTweaker exists for, checked in game with it: docs/scripting.md, `scripts/crafttweaker_test.py` (w:2)
-- [ ] KubeJS bridge (w:2)
+- [x] KubeJS bridge, checked in game with KubeJS on Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2: `scripts/kubejs_test.py` (w:2)
 
 ## Adoption
 - [x] Everything Driller and Rifle's effects need: layer colors, look anchor, live updates, taper, fan arcs, items on a beam, muzzle offsets (w:3)

@@ -112,6 +112,20 @@ dependencies {
     implementation 'com.itmecasey:barelycore:1.21.1-neoforge-2026.12.3'
 }
 
+// KubeJS, optional. The bridge is compiled against it; only scripts/kubejs_test.py (-PkubejsTest) runs with it.
+sourceSets.main.java.srcDir '../common/src/kubejs7/java'
+sourceSets.main.resources.srcDir '../common/src/kubejs7/resources'
+repositories {
+    maven { name = 'CurseMaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    def kubejs = ['curse.maven:kubejs-238086:9396059', 'curse.maven:rhino-416294:8218748']
+    kubejs.each { compileOnly it }
+    if (project.hasProperty('kubejsTest')) {
+        kubejs.each { runtimeOnly it }
+    }
+}
+
 // CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
 // scripts/crafttweaker_test.py.
 sourceSets.main.java.srcDir '../common/src/crafttweaker/java'

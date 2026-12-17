@@ -134,6 +134,27 @@ dependencies {
     implementation fg.deobf('com.itmecasey:barelycore:1.20.1-forge-2026.12.3')
 }
 
+// KubeJS, optional. The bridge is compiled against it; only scripts/kubejs_test.py (-PkubejsTest) runs with it.
+sourceSets.main.java.srcDir '../common/src/kubejs6/java'
+sourceSets.main.resources.srcDir '../common/src/kubejs6/resources'
+repositories {
+    maven { name = 'CurseMaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    def kubejs = ['curse.maven:kubejs-238086:8020595', 'curse.maven:rhino-416294:6186971', 'curse.maven:architectury-api-419699:5137938']
+    kubejs.each { compileOnly fg.deobf(it) }
+    if (project.hasProperty('kubejsTest')) {
+        kubejs.each { runtimeOnly fg.deobf(it) }
+    }
+}
+if (project.hasProperty('kubejsTest')) {
+    minecraft.runs.configureEach {
+        // KubeJS's mixins carry SRG reference maps
+        property 'mixin.env.remapRefMap', 'true'
+        property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+    }
+}
+
 // CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
 // scripts/crafttweaker_test.py.
 sourceSets.main.java.srcDir '../common/src/crafttweaker/java'

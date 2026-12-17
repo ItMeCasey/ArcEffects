@@ -175,6 +175,17 @@ public final class ModJsTestClient {
         use();
         check(50, "listeners did not stack on reload", () -> count("burst", 0x000033) == 1);
         clear(5);
+        command(10, "reload");
+        then(240, () -> {
+        });
+        hold(10, "minecraft:flint");
+        use();
+        check(15, "after a second /reload the trigger plays exactly once", () -> count("burst", 0x000066) == 1);
+        clear(5);
+        hold(30, "minecraft:slime_ball");
+        use();
+        check(50, "listeners did not stack on a second reload", () -> count("burst", 0x000033) == 1);
+        clear(5);
 
         // a picture
         command(5, "time set midnight");

@@ -23,6 +23,7 @@ public final class ScriptApi {
     private final String owner;
     private final Consumer<String> errorList;
     private final ClassLoader loader;
+    private Engine engine;
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
     private java.util.function.Supplier<String> locator = this::rhinoLocation;
 
@@ -36,6 +37,21 @@ public final class ScriptApi {
         this.owner = owner;
         this.errorList = errorList;
         this.loader = loader;
+    }
+
+    /** What a script engine other than Mozilla's Rhino has to do itself. */
+    public interface Engine {
+        /** A script function as a Java callback. */
+        Consumer<Object> callback(Object function);
+
+        /** " (boom.js line 12)" for the script line that is running, or "". */
+        String location();
+    }
+
+    /** For a script engine other than Mozilla's Rhino. */
+    public ScriptApi(Backend backend, String owner, Consumer<String> errorList, Engine engine) {
+        this(backend, owner, errorList, ScriptApi.class.getClassLoader());
+        this.engine = engine;
     }
 
     Backend backend() {
@@ -54,7 +70,7 @@ public final class ScriptApi {
     }
 
     private String location() {
-        return locator.get();
+        return engine != null ? engine.location() : locator.get();
     }
 
     // playing
@@ -240,6 +256,9 @@ public final class ScriptApi {
         }
         if (!JsValues.isFunction(function)) {
             throw new IllegalArgumentException("the last thing is the function to call, such as event => { ... }; got " + JsValues.describe(function));
+        }
+        if (engine != null) {
+            return engine.callback(function);
         }
         try {
             Class<?> context = Class.forName("org.mozilla.javascript.Context", false, loader);

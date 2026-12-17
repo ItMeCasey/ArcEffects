@@ -119,3 +119,19 @@ if (project.hasProperty('compareDir')) {
         localRuntime fileTree(project.property('compareDir')) { include '*.jar' }
     }
 }
+
+// KubeJS (beta on this version), optional. The bridge is compiled against it; only scripts/kubejs_test.py (-PkubejsTest) runs with it.
+sourceSets.main.java.srcDir '../common/src/kubejs7/java'
+sourceSets.main.resources.srcDir '../common/src/kubejs7/resources'
+repositories {
+    maven { name = 'CurseMaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    def kubejs = ['curse.maven:kubejs-238086:10221309', 'curse.maven:rhino-416294:8463898']
+    kubejs.each { compileOnly it }
+    if (project.hasProperty('kubejsTest')) {
+        kubejs.each { runtimeOnly it }
+        // KubeJS 8 lists this one as optional but does not start without it
+        runtimeOnly 'curse.maven:better-advanced-tooltips-1637623:9148547'
+    }
+}
