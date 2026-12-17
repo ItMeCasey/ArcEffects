@@ -10,6 +10,9 @@ import java.util.Map;
  * the classpath; the few Rhino types without a JDK interface are recognized by name.
  */
 final class JsValues {
+    /** KubeJS comes with its own fork of Rhino. */
+    private static final String KUBEJS_RHINO = "dev.latvian.mods.rhino.";
+
     private JsValues() {
     }
 
@@ -64,14 +67,14 @@ final class JsValues {
             return null;
         }
         String name = value.getClass().getName();
-        if (name.equals("org.mozilla.javascript.Undefined") || name.equals("org.mozilla.javascript.UniqueTag")
-                || name.startsWith("org.mozilla.javascript.Undefined$")) {
+        String engine = name.startsWith(KUBEJS_RHINO) ? KUBEJS_RHINO : "org.mozilla.javascript.";
+        if (name.equals(engine + "Undefined") || name.equals(engine + "UniqueTag") || name.startsWith(engine + "Undefined$")) {
             return null;
         }
-        if (name.startsWith("org.mozilla.javascript.") || name.startsWith("com.itmecasey.modjs.script.names.")) {
+        if (name.startsWith(engine) || name.startsWith("com.itmecasey.modjs.script.names.")) {
             for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass()) {
                 for (Class<?> face : type.getInterfaces()) {
-                    if (face.getName().equals("org.mozilla.javascript.Wrapper")) {
+                    if (face.getName().equals(engine + "Wrapper")) {
                         try {
                             return face.getMethod("unwrap").invoke(value);
                         } catch (ReflectiveOperationException e) {
@@ -86,7 +89,7 @@ final class JsValues {
 
     static boolean isFunction(Object value) {
         for (Class<?> type = value == null ? null : value.getClass(); type != null; type = type.getSuperclass()) {
-            if (type.getName().equals("org.mozilla.javascript.BaseFunction")) {
+            if (type.getName().equals("org.mozilla.javascript.BaseFunction") || type.getName().equals(KUBEJS_RHINO + "BaseFunction")) {
                 return true;
             }
         }

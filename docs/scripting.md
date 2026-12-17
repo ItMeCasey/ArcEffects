@@ -252,3 +252,122 @@ The same message is only logged once per reload, so a mistake inside a tick even
 - Damage, fire, knockback, healing and potions can be switched off by the server owner with `allowGameplayActions = false` in
   `arceffects-scripting.toml`, and `break_blocks` is off until they set `allowBlockBreaking = true`.
 - Operators can try any effect with `/arcfx play <id>` and see what is loaded with `/arcfx list`.
+
+# Arc Effects with KubeJS
+
+With [KubeJS](https://kubejs.com) installed, your KubeJS scripts get the same `ArcEffects` global: the same methods, the same
+effects and triggers, the same messages when something is wrong. Everything above applies; this section is what is different, and
+examples you can paste as they are. KubeJS is optional: Arc Effects works the same without it.
+
+| Minecraft | Loader | KubeJS |
+|---|---|---|
+| 1.20.1 | Forge | KubeJS 6 (2001.6.5) |
+| 1.20.1 | Fabric | KubeJS 6 (2001.6.5) |
+| 1.21.1 | NeoForge | KubeJS 7 (2101.7.2) |
+| 26.1.2 | NeoForge | KubeJS 8 (beta) |
+
+KubeJS does not exist for the other builds. Use ModJS or a datapack there.
+
+## What is different
+
+| | ModJS | KubeJS |
+|---|---|---|
+| Folder | `modjs/server_scripts/` | `kubejs/server_scripts/` |
+| Run them again | `/reload` or `/modjs reload` | `/reload` or `/kubejs reload server_scripts` |
+| Mistakes are listed in | the log and `/modjs errors` | the log, `logs/kubejs/server.log` and `/kubejs errors server` |
+| The player's name in an event | `event.playerName` | `event.player.username` |
+| The position of a clicked block | `event.x`, `event.y`, `event.z` | `event.block.x`, `event.block.y`, `event.block.z` |
+
+`startup_scripts` get the global too, and `client_scripts` do not, as with ModJS. A reload drops what those scripts defined and
+listened to before it runs them again, so nothing is there twice.
+
+Use `let` for your variables. The KubeJS for 1.20.1 has trouble with `const` inside braces.
+
+## Examples
+
+Put any of these in `kubejs/server_scripts/effects.js` and run `/reload`.
+
+Right-click with a nether star and whatever you look at explodes:
+
+```js
+ItemEvents.rightClicked('minecraft:nether_star', event => {
+  ArcEffects.play('explosion').at(event.player).toLook(32).start()
+})
+```
+
+Your own effect with damage in it, set off by an echo shard, with no event handler at all:
+
+```js
+ArcEffects.define('mypack:void_strike', {
+  layers: [
+    { type: 'beam', path: 'helix', style: 'laser', color: '#9b5cff', life: 25 },
+    { preset: 'explosion', at: 6, color: '#8a2bff', radius: 3 },
+    { type: 'sound', at: 6, sound: 'minecraft:entity.wither.shoot', pitch: 0.7 },
+    { type: 'screen', at: 6, shake: 5, radius: 24 },
+    { type: 'damage', at: 8, amount: 8, radius: 4 },
+  ],
+})
+
+ArcEffects.trigger('mypack:staff', {
+  on: 'item_use',
+  match: { item: 'minecraft:echo_shard' },
+  play: 'mypack:void_strike',
+  cooldown: 30,
+})
+```
+
+A column of light over a bell when it is rung by hand:
+
+```js
+BlockEvents.rightClicked('minecraft:bell', event => {
+  let b = event.block
+  ArcEffects.play('helix').from(b.x + 0.5, b.y + 1, b.z + 0.5).to(b.x + 0.5, b.y + 12, b.z + 0.5).start()
+})
+```
+
+A shield that the same item puts up and takes down, one per player:
+
+```js
+let shields = {}
+
+ItemEvents.rightClicked('minecraft:heart_of_the_sea', event => {
+  let name = event.player.username
+  if (shields[name] && shields[name].running()) {
+    shields[name].stop()
+  } else {
+    shields[name] = ArcEffects.play('dome').from(event.player).at(event.player).color('#40c8ff').start()
+  }
+})
+```
+
+Do something when an effect is over:
+
+```js
+ArcEffects.define('mypack:ping', { preset: 'burst', color: '#ffb030', radius: 2 })
+
+ArcEffects.on('end', 'mypack:ping', event => {
+  if (event.player && event.reason == 'finished') {
+    ArcEffects.flash(event.player, '#ffb030', 20, 0.6)
+  }
+})
+
+ItemEvents.rightClicked('minecraft:prismarine_shard', event => {
+  ArcEffects.play('mypack:ping').at(event.player).start()
+})
+```
+
+A flash and a shake when somebody joins:
+
+```js
+PlayerEvents.loggedIn(event => {
+  ArcEffects.flash(event.player, '#ffd27a', 40, 0.6)
+  ArcEffects.shake(event.player, 4, 20)
+})
+```
+
+## Good to know
+
+- Effects live on the server. Scripts in `server_scripts` only have to be there; players need Arc Effects (and KubeJS, because KubeJS
+  itself is needed on both sides).
+- On NeoForge 26.1.2, KubeJS 8 also needs [Better Advanced Tooltips](https://www.curseforge.com/minecraft/mc-mods/better-advanced-tooltips)
+  installed to start, even though it lists that mod as optional.

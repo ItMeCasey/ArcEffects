@@ -120,3 +120,17 @@ dependencies {
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
 }
+
+// KubeJS, optional. The bridge is compiled against it; only scripts/kubejs_test.py (-PkubejsTest) runs with it.
+sourceSets.main.java.srcDir '../common/src/kubejs6/java'
+sourceSets.main.resources.srcDir '../common/src/kubejs6/resources'
+repositories {
+    maven { name = 'CurseMaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    def kubejs = ['curse.maven:kubejs-238086:8020594', 'curse.maven:rhino-416294:6186969', 'curse.maven:architectury-api-419699:5137936']
+    kubejs.each { modCompileOnly it }
+    if (project.hasProperty('kubejsTest')) {
+        kubejs.each { modLocalRuntime it }
+    }
+}
