@@ -35,7 +35,7 @@ class CatalogTest {
         back.face(d, c, b, a, 0xFFFFFF, 1, 1, 1, 1);
         folded.face(a, b, c, new V(2, -2, -5), 0xFFFFFF, 1, 1, 1, 1);
         assertEquals(4, front.glow.vertices());
-        assertArrayEquals(java.util.Arrays.copyOf(front.glow.data(), 28), java.util.Arrays.copyOf(back.glow.data(), 28));
+        assertArrayEquals(java.util.Arrays.copyOf(front.glow.data(), 12), java.util.Arrays.copyOf(back.glow.data(), 12));
         assertEquals(8, folded.glow.vertices());
     }
 
@@ -48,7 +48,7 @@ class CatalogTest {
                 most = Math.max(most, g.glow.vertices() + g.shade.vertices());
                 for (Canvas.Buffer b : List.of(g.glow, g.shade)) {
                     assertEquals(0, b.vertices() % 4, name);
-                    for (int i = 0; i < b.vertices() * 7; i++) {
+                    for (int i = 0; i < b.vertices() * 3; i++) {
                         assertTrue(Float.isFinite(b.data()[i]), name + " at age " + age);
                     }
                 }
@@ -62,7 +62,7 @@ class CatalogTest {
         V p = new V(1, 1, 1);
         Catalog.presets().forEach((name, spec) -> {
             Canvas g = draw(spec, List.of(p, p), 8);
-            for (int i = 0; i < g.glow.vertices() * 7; i++) {
+            for (int i = 0; i < g.glow.vertices() * 3; i++) {
                 assertTrue(Float.isFinite(g.glow.data()[i]), name);
             }
         });
@@ -100,7 +100,7 @@ class CatalogTest {
             Canvas g = new Canvas(V.ZERO);
             motes.draw(g, 0.5f);
             assertTrue(g.glow.vertices() + g.shade.vertices() > 0, id + " drew nothing");
-            for (int i = 0; i < g.glow.vertices() * 7; i++) {
+            for (int i = 0; i < g.glow.vertices() * 3; i++) {
                 assertTrue(Float.isFinite(g.glow.data()[i]), id);
             }
         });
@@ -112,8 +112,8 @@ class CatalogTest {
         Spec spec = Catalog.preset("laser").without(Spec.END_GLOW | Spec.SOURCE_GLOW).width(8);
         Canvas plain = draw(spec, POINTS, 8), wide = draw(spec.tune(Tune.NONE.spread(3).colors(0x00FF00, 0x00FF00, 0x00FF00)), POINTS, 8);
         assertEquals(plain.glow.vertices(), wide.glow.vertices());
-        for (int i = 0; i < wide.glow.vertices() * 7; i += 7) {
-            assertEquals(0f, wide.glow.data()[i + 3], "red in a green beam");
+        for (int i = 0; i < wide.glow.vertices(); i++) {
+            assertEquals(0, wide.glow.colors()[i] >> 16 & 255, "red in a green beam");
         }
     }
 
@@ -125,5 +125,30 @@ class CatalogTest {
         List<V> path = Paths.ALL.get("ricochet").strands(new Ctx(spec, List.of(V.ZERO, new V(6, 0, 6)), 5, 10, 1, wall)).get(0);
         assertTrue(path.stream().allMatch(v -> v.x() < 3));
         assertTrue(path.get(path.size() - 1).x() < 1);
+    }
+
+    @Test
+    void nothingIsBuiltBehindTheCamera() {
+        Catalog.presets().forEach((name, spec) -> {
+            Canvas g = new Canvas(new V(0, 0, -500));
+            g.view(new V(0, 0, -1), 1.2);
+            Catalog.draw(g, new Ctx(spec, POINTS, 8, 1000, 1, Ctx.World.EMPTY));
+            assertEquals(0, g.glow.vertices() + g.shade.vertices(), name);
+        });
+    }
+
+    @Test
+    void shadeIsDrawnFarthestFirst() {
+        Canvas g = new Canvas(V.ZERO);
+        for (double z : new double[] {5, 40, 12, 25}) {
+            g.puff(g.shade, new V(0, 0, -z), 1, 0xFFFFFF, 0xFFFFFF, 0.3, 0, false);
+        }
+        g.shade.sort();
+        double last = Double.MAX_VALUE;
+        for (int q = 0; q < g.shade.vertices() / 4; q++) {
+            double z = -g.shade.data()[g.shade.quad(q) * 3 + 2];
+            assertTrue(z < last + 1.5);
+            last = Math.min(last, z);
+        }
     }
 }

@@ -39,7 +39,7 @@ public final class RenderTypes {
             .withCull(true)
             .build();
     public static final RenderType SKY = RenderType.create("arceffects_sky",
-            RenderSetup.builder(SKY_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(SKY_PIPELINE).createRenderSetup());
 
     public static final RenderPipeline OCCLUDER_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withVertexShader("core/rendertype_lightning")
@@ -52,11 +52,11 @@ public final class RenderTypes {
             .build();
 
     public static final RenderType OCCLUDER = RenderType.create("arceffects_occluder",
-            RenderSetup.builder(OCCLUDER_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(OCCLUDER_PIPELINE).createRenderSetup());
     public static final RenderType GLOW = RenderType.create("arceffects_glow",
             RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
     public static final RenderType SHADE = RenderType.create("arceffects_shade",
-            RenderSetup.builder(SHADE_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(SHADE_PIPELINE).createRenderSetup());
 
     private RenderTypes() {
     }

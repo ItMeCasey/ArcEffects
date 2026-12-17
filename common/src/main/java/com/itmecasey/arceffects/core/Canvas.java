@@ -5,33 +5,96 @@ import java.util.function.DoubleUnaryOperator;
 
 /**
  * Collects soft quads for one frame, relative to the camera. {@link #glow} vertices are drawn additively and {@link #shade}
- * vertices with normal blending. Seven floats per vertex: x, y, z, r, g, b, a.
+ * vertices with normal blending. A vertex is three floats of position and one ARGB color.
+ *
+ * <p>Geometry outside the {@link #view view} is left out, and round shapes get fewer quads as they shrink on screen.
  */
 public final class Canvas {
-    /** A growable list of vertices. */
+    /** A growable list of quads. */
     public static final class Buffer {
-        private float[] data = new float[4096];
+        private float[] data = new float[3072];
+        private int[] colors = new int[1024];
         private int size;
+        // normal blending needs far things first: these mark where each shape begins and how far away it is
+        private final boolean sorts;
+        private long[] shapes;
+        private int count;
+        private int[] order;
 
-        void put(V p, int rgb, double a) {
-            if (size + 7 > data.length) {
-                data = java.util.Arrays.copyOf(data, data.length * 2);
-            }
-            data[size++] = (float) p.x();
-            data[size++] = (float) p.y();
-            data[size++] = (float) p.z();
-            data[size++] = (rgb >> 16 & 255) / 255f;
-            data[size++] = (rgb >> 8 & 255) / 255f;
-            data[size++] = (rgb & 255) / 255f;
-            data[size++] = (float) Math.max(0, Math.min(1, a));
+        Buffer(boolean sorts) {
+            this.sorts = sorts;
+            shapes = sorts ? new long[256] : null;
         }
 
+        void clear() {
+            size = count = 0;
+            order = null;
+        }
+
+        /** Everything put from here to the next call is one shape, this far (squared) from the camera. */
+        void begin(double distanceSquared) {
+            if (!sorts) {
+                return;
+            }
+            if (count == shapes.length) {
+                shapes = java.util.Arrays.copyOf(shapes, count * 2);
+            }
+            // a positive float's bits sort like the float; inverted, so ascending is farthest first
+            shapes[count++] = (long) (0x7FFFFFFF - Float.floatToRawIntBits((float) distanceSquared)) << 32 | size;
+        }
+
+        void put(V p, int rgb, double a) {
+            if (size == colors.length) {
+                colors = java.util.Arrays.copyOf(colors, size * 2);
+                data = java.util.Arrays.copyOf(data, size * 6);
+            }
+            int i = size * 3;
+            data[i] = (float) p.x();
+            data[i + 1] = (float) p.y();
+            data[i + 2] = (float) p.z();
+            int alpha = a <= 0 ? 0 : a >= 1 ? 255 : (int) (a * 255);
+            colors[size++] = alpha << 24 | rgb & 0xFFFFFF;
+        }
+
+        /** Works out the order to draw the quads in, farthest shape first. Call once, after the last quad. */
+        public void sort() {
+            if (!sorts || count < 2) {
+                return;
+            }
+            int[] starts = new int[count];
+            long[] keys = new long[count];
+            for (int i = 0; i < count; i++) {
+                starts[i] = (int) shapes[i];
+                keys[i] = shapes[i] & 0xFFFFFFFF00000000L | i;
+            }
+            java.util.Arrays.sort(keys);
+            order = new int[size / 4];
+            int n = 0;
+            for (long key : keys) {
+                int i = (int) key, end = i + 1 < count ? starts[i + 1] : size;
+                for (int v = starts[i]; v < end; v += 4) {
+                    order[n++] = v;
+                }
+            }
+        }
+
+        /** The index of the first vertex of the i-th quad to draw. */
+        public int quad(int i) {
+            return order == null ? i * 4 : order[i];
+        }
+
+        /** Positions, three floats per vertex. */
         public float[] data() {
             return data;
         }
 
+        /** Colors, one ARGB int per vertex. */
+        public int[] colors() {
+            return colors;
+        }
+
         public int vertices() {
-            return size / 7;
+            return size;
         }
     }
 
@@ -59,16 +122,68 @@ public final class Canvas {
         return Math.max(0, (Math.exp(-4 * u * u) - edge) / (1 - edge));
     }
 
-    public final Buffer glow = new Buffer();
-    public final Buffer shade = new Buffer();
+    public final Buffer glow = new Buffer(false);
+    public final Buffer shade = new Buffer(true);
     /** Depth only, never seen: clouds are drawn after effects, and this is what stops them painting over the thick parts. */
-    public final Buffer occluder = new Buffer();
+    public final Buffer occluder = new Buffer(false);
     /** Normal-blend geometry far up in the sky, drawn without fog: clouds. */
-    public final Buffer sky = new Buffer();
-    private final V camera;
+    public final Buffer sky = new Buffer(true);
+    private V camera;
+    private V forward;
+    private double sin, cos;
+    private double detail = 1;
+    /** True while a shape that was already checked against the view is putting its quads. */
+    private boolean whole;
 
     public Canvas(V camera) {
         this.camera = camera;
+    }
+
+    /** Empties the canvas for another frame, keeping its memory. */
+    public void reset(V camera) {
+        this.camera = camera;
+        glow.clear();
+        shade.clear();
+        occluder.clear();
+        sky.clear();
+    }
+
+    /**
+     * Where the camera looks. Anything wholly outside a cone of {@code halfAngle} radians around it is not drawn. Until this
+     * is called, everything is.
+     */
+    public void view(V forward, double halfAngle) {
+        this.forward = halfAngle < Math.PI * 0.95 ? forward.norm() : null;
+        sin = Math.sin(halfAngle);
+        cos = Math.cos(halfAngle);
+    }
+
+    /** 1 is full detail; lower gives round shapes fewer quads. */
+    public void detail(double value) {
+        detail = Math.max(0.25, Math.min(1, value));
+    }
+
+    /** Whether any of a sphere, relative to the camera, can be on screen. */
+    boolean inView(double x, double y, double z, double radius) {
+        V f = forward;
+        if (f == null) {
+            return true;
+        }
+        double along = x * f.x() + y * f.y() + z * f.z();
+        double sq = x * x + y * y + z * z;
+        if (sq <= radius * radius) {
+            return true;
+        }
+        double across = Math.sqrt(Math.max(0, sq - along * along));
+        return across * cos - along * sin <= radius;
+    }
+
+    boolean inView(V rel, double size) {
+        return inside(rel, size * 8 + 0.5);
+    }
+
+    private boolean inside(V rel, double radius) {
+        return inView(rel.x(), rel.y(), rel.z(), radius);
     }
 
     public V camera() {
@@ -78,6 +193,16 @@ public final class Canvas {
     private void quad(Buffer out, V a, int ca, double aa, V b, int cb, double ab, V c, int cc, double ac, V d, int cd, double ad) {
         if (aa + ab + ac + ad < 0.002) {
             return;
+        }
+        if (!whole && (forward != null || out.sorts)) {
+            double x = (a.x() + b.x() + c.x() + d.x()) / 4, y = (a.y() + b.y() + c.y() + d.y()) / 4, z = (a.z() + b.z() + c.z() + d.z()) / 4;
+            if (forward != null) {
+                double r = Math.max(Math.max(sq(a, x, y, z), sq(b, x, y, z)), Math.max(sq(c, x, y, z), sq(d, x, y, z)));
+                if (!inView(x, y, z, Math.sqrt(r))) {
+                    return;
+                }
+            }
+            out.begin(x * x + y * y + z * z);
         }
         // the pipelines cull back faces, so the quad is wound toward the camera (the origin here). Only a quad folded so
         // that its two triangles face opposite ways needs both windings
@@ -94,6 +219,10 @@ public final class Canvas {
             out.put(b, cb, ab);
             out.put(a, ca, aa);
         }
+    }
+
+    private static double sq(V p, double x, double y, double z) {
+        return (p.x() - x) * (p.x() - x) + (p.y() - y) * (p.y() - y) + (p.z() - z) * (p.z() - z);
     }
 
     /** Positive if the camera sees this triangle from its front, negative from behind, 0 if it has no area. */
@@ -186,8 +315,15 @@ public final class Canvas {
         if (widest < UNSEEN) {
             return;
         }
-        double[] across = widest < TINY ? THIN_ACROSS : ACROSS, falloff = widest < TINY ? THIN_FALLOFF : FALLOFF;
+        boolean thin = widest * detail < TINY;
+        double[] across = thin ? THIN_ACROSS : ACROSS, falloff = thin ? THIN_FALLOFF : FALLOFF;
         for (int i = 0; i + 1 < n; i++) {
+            V mid = p[i].lerp(p[i + 1], 0.5);
+            if (!inside(mid, (at[i + 1] - at[i]) / 2 + Math.max(w[i], w[i + 1]))) {
+                continue;
+            }
+            out.begin(mid.dot(mid));
+            whole = true;
             for (int k = 0; k + 1 < across.length; k++) {
                 quad(out,
                         p[i].add(side[i].mul(across[k] * w[i])), rgb, a[i] * falloff[k],
@@ -195,15 +331,18 @@ public final class Canvas {
                         p[i + 1].add(side[i + 1].mul(across[k + 1] * w[i + 1])), rgb, a[i + 1] * falloff[k + 1],
                         p[i + 1].add(side[i + 1].mul(across[k] * w[i + 1])), rgb, a[i + 1] * falloff[k]);
             }
+            whole = false;
         }
         cap(out, p[0], p[0].sub(p[1]), side[0], w[0], rgb, a[0]);
         cap(out, p[n - 1], p[n - 1].sub(p[n - 2]), side[n - 1], w[n - 1], rgb, a[n - 1]);
     }
 
     private void cap(Buffer out, V c, V outward, V side, double w, int rgb, double a) {
-        if (a < 0.004 || w < 1e-5) {
+        if (a < 0.004 || w < 1e-5 || !inside(c, w)) {
             return;
         }
+        out.begin(c.dot(c));
+        whole = true;
         V fwd = c.cross(side).norm();
         if (fwd.dot(outward) < 0) {
             fwd = fwd.mul(-1);
@@ -220,6 +359,7 @@ public final class Canvas {
                         c.add(d1.mul(radii[r + 1] * w)), rgb, ex, c.add(d1.mul(radii[r] * w)), rgb, in);
             }
         }
+        whole = false;
     }
 
     /**
@@ -247,13 +387,15 @@ public final class Canvas {
             return;
         }
         double r = Math.min(radius, 0.01 + 0.085 * dist);
-        if (r < UNSEEN * dist) {
+        if (r < UNSEEN * dist || !inside(c, r)) {
             return;
         }
+        out.begin(dist * dist);
+        whole = true;
         V u = c.side(), v = c.norm().cross(u);
-        int segs = r < SMALL * dist ? 6 : r < 2.5 * SMALL * dist ? 10 : 20;
-        double[] radii = r < SMALL * dist ? new double[] {0, 0.45, 1} : r < 2.5 * SMALL * dist ? new double[] {0, 0.32, 0.6, 1}
-                : new double[] {0, 0.16, 0.32, 0.5, 0.72, 1};
+        double seen = r / dist * detail;
+        int segs = seen < SMALL ? 6 : seen < 2.5 * SMALL ? 10 : seen < 0.035 ? 14 : 20;
+        double[] radii = seen < SMALL ? ORB_DOT : seen < 2.5 * SMALL ? ORB_SMALL : seen < 0.035 ? ORB_MEDIUM : ORB_FULL;
         for (int s = 0; s < segs; s++) {
             double a0 = 2 * Math.PI * s / segs, a1 = 2 * Math.PI * (s + 1) / segs;
             V d0 = u.mul(Math.cos(a0)).add(v.mul(Math.sin(a0))), d1 = u.mul(Math.cos(a1)).add(v.mul(Math.sin(a1)));
@@ -263,7 +405,14 @@ public final class Canvas {
                         c.add(d1.mul(radii[k + 1] * r)), rgb, ex, c.add(d1.mul(radii[k] * r)), rgb, in);
             }
         }
+        whole = false;
     }
+
+    private static final double[] ORB_DOT = {0, 0.45, 1}, ORB_SMALL = {0, 0.32, 0.6, 1}, ORB_MEDIUM = {0, 0.22, 0.45, 0.7, 1},
+            ORB_FULL = {0, 0.16, 0.32, 0.5, 0.72, 1};
+    private static final double[] PUFF_FULL = {0, 0.35, 0.62, 0.84, 1}, PUFF_FULL_SOLID = {1, 0.92, 0.66, 0.28, 0};
+    private static final double[] PUFF_MEDIUM = {0, 0.5, 0.8, 1}, PUFF_MEDIUM_SOLID = {1, 0.78, 0.35, 0};
+    private static final double[] PUFF_SMALL = {0, 0.65, 1}, PUFF_SMALL_SOLID = {1, 0.6, 0};
 
     /** A camera-facing puff with a lumpy outline, for fire and smoke. {@code phase} picks the shape and turns it over as it changes. */
     public void puff(Buffer out, V center, double radius, int inner, int outer, double alpha, double phase) {
@@ -277,13 +426,20 @@ public final class Canvas {
             return;
         }
         double r = Math.min(radius, 0.01 + 0.3 * dist);
+        // the lumps reach a little past the radius
+        if (r < UNSEEN * dist || !inside(c, r * 1.08)) {
+            return;
+        }
         V u = c.side(), v = c.norm().cross(u);
+        whole = true;
         if (occludes && out == shade && alpha > 0.38) {
             occlude(c, u, v, r, phase);
         }
-        int segs = 18;
-        double[] radii = {0, 0.35, 0.62, 0.84, 1};
-        double[] solid = {1, 0.92, 0.66, 0.28, 0};
+        out.begin(dist * dist);
+        double seen = r / dist * detail;
+        int segs = seen > 0.06 ? 18 : seen > 0.02 ? 12 : 8;
+        double[] radii = seen > 0.06 ? PUFF_FULL : seen > 0.02 ? PUFF_MEDIUM : PUFF_SMALL;
+        double[] solid = seen > 0.06 ? PUFF_FULL_SOLID : seen > 0.02 ? PUFF_MEDIUM_SOLID : PUFF_SMALL_SOLID;
         for (int s = 0; s < segs; s++) {
             double a0 = 2 * Math.PI * s / segs, a1 = 2 * Math.PI * (s + 1) / segs;
             double l0 = r * lump(a0, phase), l1 = r * lump(a1, phase);
@@ -294,6 +450,7 @@ public final class Canvas {
                         c.add(d1.mul(radii[k + 1] * l1)), ce, alpha * solid[k + 1], c.add(d1.mul(radii[k] * l1)), ci, alpha * solid[k]);
             }
         }
+        whole = false;
     }
 
     private void occlude(V c, V u, V v, double r, double phase) {

@@ -58,6 +58,27 @@ public final class EffectManager {
 
     private static final List<Active> ACTIVE = new ArrayList<>();
     private static ClientLevel level;
+    private static final Canvas CANVAS = new Canvas(V.ZERO);
+    /** Vertices a frame may hold before round shapes start losing detail. */
+    private static final int BUDGET = 400_000;
+    private static double detail = 1;
+
+    private static void budget(Canvas canvas) {
+        int used = canvas.glow.vertices() + canvas.shade.vertices() + canvas.sky.vertices();
+        // eased, so detail settles instead of flipping between two levels
+        double want = used > BUDGET ? detail * Math.sqrt(BUDGET / (double) used) : used < BUDGET * 0.7 ? detail * 1.15 : detail;
+        detail = Math.max(0.25, Math.min(1, detail + (want - detail) * 0.1));
+    }
+
+    private static void look(Canvas canvas) {
+        Minecraft minecraft = Minecraft.getInstance();
+        var f = minecraft.gameRenderer.mainCamera().forwardVector();
+        double aspect = minecraft.getWindow().getWidth() / (double) Math.max(1, minecraft.getWindow().getHeight());
+        // wider than the setting, because sprinting, potions and FOV kicks widen the real one
+        double fov = Math.min(170, minecraft.options.fov().get() * 1.3 + 15);
+        double corner = Math.atan(Math.tan(Math.toRadians(fov / 2)) * Math.sqrt(1 + aspect * aspect));
+        canvas.view(new V(f.x(), f.y(), f.z()), corner + Math.toRadians(8));
+    }
 
     private EffectManager() {
     }
@@ -131,7 +152,10 @@ public final class EffectManager {
         }
         reset(now);
         long tick = now.getGameTime();
-        Canvas canvas = new Canvas(v(camera));
+        Canvas canvas = CANVAS;
+        canvas.reset(v(camera));
+        look(canvas);
+        canvas.detail(detail);
         Ctx.World world = (from, to) -> clip(now, from, to);
         for (Iterator<Active> it = ACTIVE.iterator(); it.hasNext();) {
             Active active = it.next();
@@ -161,6 +185,9 @@ public final class EffectManager {
         }
         ArcParticles.draw(canvas, partialTick);
         ArcClouds.draw(canvas, now, partialTick);
+        budget(canvas);
+        canvas.shade.sort();
+        canvas.sky.sort();
         emit(poseStack, collector.order(0), RenderTypes.SKY, canvas.sky);
         emit(poseStack, collector.order(1), RenderTypes.SHADE, canvas.shade);
         emit(poseStack, collector.order(2), RenderTypes.GLOW, canvas.glow);
@@ -179,8 +206,12 @@ public final class EffectManager {
 
     private static void write(PoseStack.Pose pose, VertexConsumer out, Canvas.Buffer buffer) {
         float[] d = buffer.data();
-        for (int i = 0, n = buffer.vertices() * 7; i < n; i += 7) {
-            out.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(d[i + 3], d[i + 4], d[i + 5], d[i + 6]);
+        int[] colors = buffer.colors();
+        for (int q = 0, quads = buffer.vertices() / 4; q < quads; q++) {
+            int first = buffer.quad(q);
+            for (int n = first, i = n * 3; n < first + 4; n++, i += 3) {
+                out.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(colors[n]);
+            }
         }
     }
 

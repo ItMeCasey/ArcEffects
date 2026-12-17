@@ -34,10 +34,10 @@ public final class RenderTypes {
             .withCull(true)
             .build();
 
-    public static final RenderType SKY = type("sky", SKY_PIPELINE, true);
-    public static final RenderType OCCLUDER = type("occluder", OCCLUDER_PIPELINE, true);
-    public static final RenderType GLOW = type("glow", GLOW_PIPELINE, false);
-    public static final RenderType SHADE = type("shade", SHADE_PIPELINE, true);
+    public static final RenderType SKY = type("sky", SKY_PIPELINE);
+    public static final RenderType OCCLUDER = type("occluder", OCCLUDER_PIPELINE);
+    public static final RenderType GLOW = type("glow", GLOW_PIPELINE);
+    public static final RenderType SHADE = type("shade", SHADE_PIPELINE);
 
     private RenderTypes() {
     }
@@ -58,8 +58,8 @@ public final class RenderTypes {
                 .build();
     }
 
-    private static RenderType type(String name, RenderPipeline pipeline, boolean sorted) {
-        return RenderType.create("arceffects_" + name, (sorted ? RenderSetup.nonOitBuilder(pipeline).sortOnUpload() : RenderSetup.nonOitBuilder(pipeline)).createRenderSetup());
+    private static RenderType type(String name, RenderPipeline pipeline) {
+        return RenderType.create("arceffects_" + name, RenderSetup.nonOitBuilder(pipeline).createRenderSetup());
     }
 
     /** Nothing to do: this version compiles a pipeline the first time it is used. */

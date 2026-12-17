@@ -121,6 +121,12 @@ public final class Clouds {
     }
 
     private static final int SECTORS = 96, RINGS = 44;
+    private static final V[][][] AT = new V[2][RINGS + 1][SECTORS];
+    private static final int[][][] RGB = new int[2][RINGS + 1][SECTORS];
+    private static final double[][][] ALPHA = new double[2][RINGS + 1][SECTORS];
+    private static Style sampledStyle;
+    private static double sampledTicks, sampledX, sampledZ, sampledCoverage, sampledLight;
+    private static int sampledBase;
     private static final double HORIZON = 5200;
 
     /**
@@ -130,12 +136,57 @@ public final class Clouds {
      */
     private static void deck(Canvas g, Style s, double ticks, int base, double coverage, double light, double maxDistance) {
         V cam = g.camera();
+        // lightning inside the clouds is short, so it is followed every tick; everything else drifts slowly
+        double every = s.flicker > 0 && ticks / 55 - Math.floor(ticks / 55) < 0.22 ? 1 : 5;
+        boolean fresh = !s.equals(sampledStyle) || Math.abs(ticks - sampledTicks) >= every
+                || Math.abs(cam.x() - sampledX) > 4 || Math.abs(cam.z() - sampledZ) > 4
+                || base != sampledBase || Math.abs(coverage - sampledCoverage) > 0.01 || Math.abs(light - sampledLight) > 0.01;
+        if (fresh) {
+            sampledStyle = s;
+            sampledTicks = ticks;
+            sampledX = cam.x();
+            sampledZ = cam.z();
+            sampledBase = base;
+            sampledCoverage = coverage;
+            sampledLight = light;
+            sample(s, ticks, base, coverage, light, cam);
+        }
+        V[] corners = new V[4];
+        int[] colors = new int[4];
+        double[] alphas = new double[4];
+        for (int layer = 0; layer < 2; layer++) {
+            V[][] at = AT[layer];
+            int[][] rgb = RGB[layer];
+            double[][] alpha = ALPHA[layer];
+            for (int i = 0; i < RINGS; i++) {
+                for (int j = 0; j < SECTORS; j++) {
+                    int k = (j + 1) % SECTORS;
+                    int i1 = i + 1;
+                    corners[0] = at[i][j];
+                    corners[1] = at[i1][j];
+                    corners[2] = at[i1][k];
+                    corners[3] = at[i][k];
+                    colors[0] = rgb[i][j];
+                    colors[1] = rgb[i1][j];
+                    colors[2] = rgb[i1][k];
+                    colors[3] = rgb[i][k];
+                    alphas[0] = alpha[i][j];
+                    alphas[1] = alpha[i1][j];
+                    alphas[2] = alpha[i1][k];
+                    alphas[3] = alpha[i][k];
+                    g.skyFace(corners, colors, alphas, maxDistance);
+                }
+            }
+        }
+    }
+
+    private static void sample(Style s, double ticks, int base, double coverage, double light, V cam) {
         double drift = ticks / 20 * s.speed, t = ticks * 0.0016 * (0.3 + s.swirl), scale = 1 / (s.size * 4.2);
         for (int layer = 0; layer < 2; layer++) {
             double y = s.height + layer * s.size * 0.3;
-            V[][] at = new V[RINGS + 1][SECTORS];
-            int[][] rgb = new int[RINGS + 1][SECTORS];
-            double[][] alpha = new double[RINGS + 1][SECTORS];
+            V[][] at = AT[layer];
+            int[][] rgb = RGB[layer];
+            double[][] alpha = ALPHA[layer];
             for (int i = 0; i <= RINGS; i++) {
                 double f = i / (double) RINGS, r = HORIZON * Math.pow(f, 2.4);
                 for (int j = 0; j < SECTORS; j++) {
@@ -161,21 +212,6 @@ public final class Clouds {
                     at[i][j] = new V(x, y, z);
                     rgb[i][j] = color;
                     alpha[i][j] = density * fade * (layer == 0 ? 0.82 : 0.6);
-                }
-            }
-            V[] corners = new V[4];
-            int[] colors = new int[4];
-            double[] alphas = new double[4];
-            for (int i = 0; i < RINGS; i++) {
-                for (int j = 0; j < SECTORS; j++) {
-                    int k = (j + 1) % SECTORS;
-                    int[] is = {i, i + 1, i + 1, i}, js = {j, j, k, k};
-                    for (int q = 0; q < 4; q++) {
-                        corners[q] = at[is[q]][js[q]];
-                        colors[q] = rgb[is[q]][js[q]];
-                        alphas[q] = alpha[is[q]][js[q]];
-                    }
-                    g.skyFace(corners, colors, alphas, maxDistance);
                 }
             }
         }

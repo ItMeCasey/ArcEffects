@@ -178,7 +178,7 @@ public final class Motes {
         boolean landed;
     }
 
-    private static final int MAX = 6000;
+    private static final int MAX = 2500;
     private final List<Mote> alive = new ArrayList<>();
     private final Random random = new Random();
 
@@ -249,7 +249,7 @@ public final class Motes {
             V at = p.last.lerp(p.pos, partial);
             V view = at.sub(cam);
             double dist = view.len();
-            if (dist < 0.2 || dist > 96) {
+            if (dist < 0.2 || dist > 96 || !g.inView(view, p.size)) {
                 continue;
             }
             double age = p.age + partial, t = Math.min(1, age / p.life);

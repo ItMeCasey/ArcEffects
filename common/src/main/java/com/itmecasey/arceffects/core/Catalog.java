@@ -93,7 +93,38 @@ public final class Catalog {
         return spec;
     }
 
+    /** Whether any part of the effect, or of the light it throws, could be on screen. Generous: it only has to never say no wrongly. */
+    static boolean mayBeSeen(Canvas g, Ctx c) {
+        if (c.points().isEmpty()) {
+            return true;
+        }
+        double minX = 1e9, minY = 1e9, minZ = 1e9, maxX = -1e9, maxY = -1e9, maxZ = -1e9;
+        for (V p : c.points()) {
+            minX = Math.min(minX, p.x());
+            minY = Math.min(minY, p.y());
+            minZ = Math.min(minZ, p.z());
+            maxX = Math.max(maxX, p.x());
+            maxY = Math.max(maxY, p.y());
+            maxZ = Math.max(maxZ, p.z());
+        }
+        Spec s = c.spec();
+        double span = Math.sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY) + (maxZ - minZ) * (maxZ - minZ));
+        double reach = span / 2 + 6 + s.light() + s.radius() * 3.5 + s.width() * 2 * Math.max(1, s.tune().spread());
+        if (s.effect().equals("pillar")) {
+            reach += 45;
+        } else if (s.path().equals("ricochet")) {
+            reach += span * 2;
+        } else if (s.effect().equals("beam")) {
+            reach += span * 0.5;
+        }
+        V eye = g.camera();
+        return g.inView((minX + maxX) / 2 - eye.x(), (minY + maxY) / 2 - eye.y(), (minZ + maxZ) / 2 - eye.z(), reach);
+    }
+
     public static void draw(Canvas g, Ctx c) {
+        if (!mayBeSeen(g, c)) {
+            return;
+        }
         Effect effect = EFFECTS.get(c.spec().effect());
         // the classic beams do their own fading
         if (effect != null && !c.points().isEmpty() && (Classic.is(c.spec().effect()) || c.fade() > 0.002)) {

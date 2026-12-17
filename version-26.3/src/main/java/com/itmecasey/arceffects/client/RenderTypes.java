@@ -32,7 +32,7 @@ public final class RenderTypes {
             .withCull(true)
             .build();
     public static final RenderType SKY = RenderType.create("arceffects_sky",
-            RenderSetup.builder(SKY_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(SKY_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).createRenderSetup());
 
     public static final RenderPipeline OCCLUDER_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/occluder"))
@@ -41,11 +41,11 @@ public final class RenderTypes {
             .build();
 
     public static final RenderType OCCLUDER = RenderType.create("arceffects_occluder",
-            RenderSetup.builder(OCCLUDER_PIPELINE).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(OCCLUDER_PIPELINE).createRenderSetup());
     public static final RenderType GLOW = RenderType.create("arceffects_glow",
             RenderSetup.builder(GLOW_PIPELINE).setOitPipelines(RenderPipelines.OIT_LIGHTNING).createRenderSetup());
     public static final RenderType SHADE = RenderType.create("arceffects_shade",
-            RenderSetup.builder(SHADE_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).sortOnUpload().createRenderSetup());
+            RenderSetup.builder(SHADE_PIPELINE).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).createRenderSetup());
 
     private RenderTypes() {
     }
