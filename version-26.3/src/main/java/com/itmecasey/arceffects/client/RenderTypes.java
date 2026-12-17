@@ -102,7 +102,9 @@ public final class RenderTypes {
             java.lang.reflect.Field field = RenderPipelines.class.getDeclaredField("PIPELINES_BY_LOCATION");
             field.setAccessible(true);
             java.util.Map<Identifier, RenderPipeline> all = (java.util.Map<Identifier, RenderPipeline>) field.get(null);
-            for (RenderPipeline pipeline : new RenderPipeline[] {GLOW_PIPELINE, SHADE_PIPELINE, SKY_PIPELINE, OCCLUDER_PIPELINE}) {
+            for (RenderPipeline pipeline : new RenderPipeline[] {GLOW_PIPELINE, SHADE_PIPELINE, SKY_PIPELINE, OCCLUDER_PIPELINE,
+                    SOFT_GLOW_PIPELINE, SOFT_SHADE_PIPELINE, SOFT_SKY_PIPELINE, SOFT_OCCLUDER_PIPELINE,
+                    PACK_GLOW_PIPELINE, PACK_SHADE_PIPELINE, PACK_SKY_PIPELINE, CloudShader.PIPELINE}) {
                 all.put(pipeline.getLocation(), pipeline);
             }
         } catch (ReflectiveOperationException e) {

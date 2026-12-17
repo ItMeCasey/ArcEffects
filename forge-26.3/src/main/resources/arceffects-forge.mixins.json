@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.itmecasey.arceffects.forge.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["LevelRendererMixin"],
+  "client": ["LevelRendererMixin", "EffectPassMixin", "AfterLevelMixin", "SkyCloudsMixin", "StormFogMixin"],
   "injectors": { "defaultRequire": 1 }
 }

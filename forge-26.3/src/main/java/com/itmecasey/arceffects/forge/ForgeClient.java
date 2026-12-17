@@ -17,6 +17,8 @@ final class ForgeClient {
     }
 
     static void install() {
+        com.itmecasey.arceffects.client.EffectManager.useShaders();
+        com.itmecasey.arceffects.client.CloudShader.enable();
         RenderTypes.register();
         ArcEffectsClient.init();
         ViewportEvent.ComputeCameraAngles.BUS.addListener((ViewportEvent.ComputeCameraAngles event) -> {
