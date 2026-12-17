@@ -1,5 +1,7 @@
 ![Arc Effects](https://raw.githubusercontent.com/ItMeCasey/ArcEffects/main/branding/banners/banner.png)
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/yxwzDjvJUx)
+
 **A visual effects library for Minecraft mods: beams, lightning, fire, explosions, weather, clouds and particles, each one a few lines of code to use.**
 
 On its own it adds two optional client-side looks: generated clouds and replacement particles. Everything else shows up through the mods that use it, such as Arc Driller.
