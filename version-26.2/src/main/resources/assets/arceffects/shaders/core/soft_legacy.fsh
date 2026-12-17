@@ -1,0 +1,179 @@
+#version 330
+
+// The same shader as core/soft.fsh, for the older shader format.
+
+#ifndef NO_FOG
+#moj_import <minecraft:fog.glsl>
+#endif
+#moj_import <minecraft:dynamictransforms.glsl>
+
+in float sphericalVertexDistance;
+in float cylindricalVertexDistance;
+in vec4 vertexColor;
+in vec2 shapeCoord;
+flat in ivec4 extra;
+flat in vec4 lumps[5];
+
+float lumpAt(int i) {
+    return lumps[i / 4][i % 4];
+}
+
+out vec4 fragColor;
+
+#ifdef PACK
+// the world with glass and water, and without them
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+#endif
+
+// These reproduce, point for point, the quads Canvas builds when there is no shader: the same sample positions, the same
+// many-sided circles, straight lines between samples and the same rounding to 8 bits at each sample.
+
+float q8(float x) {
+    return floor(clamp(x, 0.0, 1.0) * 255.0) / 255.0;
+}
+
+float profile(float u) {
+    const float edge = 0.018315639;
+    return max(0.0, (exp(-4.0 * u * u) - edge) / (1.0 - edge));
+}
+
+const float ACROSS[9] = float[](-1.0, -0.7, -0.45, -0.22, 0.0, 0.22, 0.45, 0.7, 1.0);
+const float THIN[5] = float[](-1.0, -0.45, 0.0, 0.45, 1.0);
+const float ORB_FULL[6] = float[](0.0, 0.16, 0.32, 0.5, 0.72, 1.0);
+const float ORB_SMALL[4] = float[](0.0, 0.32, 0.6, 1.0);
+const float ORB_DOT[3] = float[](0.0, 0.45, 1.0);
+const float CAP_FULL[5] = float[](0.0, 0.22, 0.45, 0.7, 1.0);
+const float PUFF_R[5] = float[](0.0, 0.35, 0.62, 0.84, 1.0);
+const float PUFF_A[5] = float[](1.0, 0.92, 0.66, 0.28, 0.0);
+
+float stroke(vec2 p, int k) {
+    bool thin = k >= 3;
+    bool reversed = (k & 1) == 0;
+    float A0 = float(extra.x) / 65535.0, A1 = float(extra.y) / 65535.0;
+    float w0 = float(extra.z) / 65535.0, w1 = float(extra.w) / 65535.0;
+    float t = clamp(p.x, 0.0, 1.0), lat = p.y;
+    float s = clamp(lat / max(mix(w0, w1, t), 1e-9), -1.0, 1.0);
+    float lo = -1.0, hi = 1.0;
+    int n = thin ? 5 : 9;
+    for (int i = 0; i < 8; i++) {
+        if (i >= n - 1) break;
+        float a = thin ? THIN[min(i, 4)] : ACROSS[i];
+        float b = thin ? THIN[min(i + 1, 4)] : ACROSS[i + 1];
+        if (s >= a) { lo = a; hi = b; }
+    }
+    float flo = profile(abs(lo)), fhi = profile(abs(hi));
+    float va = q8(A0 * flo), vb = q8(A0 * fhi), vc = q8(A1 * fhi), vd = q8(A1 * flo);
+    float xa = lo * w0, xb = hi * w0, xc = hi * w1, xd = lo * w1;
+    if (!reversed) {
+        if (lat > mix(xa, xc, t)) {
+            float along = (vc - vb);
+            float across = (vb - va) / max(xb - xa, 1e-12);
+            return va + across * (lat - xa - t * (xc - xb)) + along * t;
+        }
+        float along = (vd - va);
+        float across = (vc - vd) / max(xc - xd, 1e-12);
+        return va + across * (lat - xa - t * (xd - xa)) + along * t;
+    }
+    if (lat < mix(xb, xd, t)) {
+        float along = (vd - va);
+        float across = (vb - va) / max(xb - xa, 1e-12);
+        return va + across * (lat - xa - t * (xd - xa)) + along * t;
+    }
+    float along = (vc - vb);
+    float across = (vc - vd) / max(xc - xd, 1e-12);
+    return vc + across * (lat - xc - (t - 1.0) * (xc - xb)) + along * (t - 1.0);
+}
+
+float sided(vec2 p, int sides, float start) {
+    float step = 6.28318531 / float(sides);
+    float a = atan(p.y, p.x) - start;
+    float s = floor(a / step);
+    float a0 = start + s * step, a1 = a0 + step;
+    vec2 d0 = vec2(cos(a0), sin(a0)), d1 = vec2(cos(a1), sin(a1));
+    return (p.x * d1.y - p.y * d1.x + d0.x * p.y - d0.y * p.x) / sin(step);
+}
+
+float samples4(float r, float A, float a, float b, float c, float d) {
+    return mix(q8(A * profile(a)), q8(A * profile(b)), (r - c) / (d - c));
+}
+
+float disc(float r, int k, float A) {
+    if (r >= 1.0) return 0.0;
+    float lo = 0.0, hi = 1.0;
+    if (k == 5) {
+        for (int i = 0; i < 5; i++) if (r >= ORB_FULL[i]) { lo = ORB_FULL[i]; hi = ORB_FULL[i + 1]; }
+    } else if (k == 6) {
+        for (int i = 0; i < 3; i++) if (r >= ORB_SMALL[i]) { lo = ORB_SMALL[i]; hi = ORB_SMALL[i + 1]; }
+    } else if (k == 8) {
+        for (int i = 0; i < 4; i++) if (r >= CAP_FULL[i]) { lo = CAP_FULL[i]; hi = CAP_FULL[i + 1]; }
+    } else {
+        for (int i = 0; i < 2; i++) if (r >= ORB_DOT[i]) { lo = ORB_DOT[i]; hi = ORB_DOT[i + 1]; }
+    }
+    return samples4(r, A, lo, hi, lo, hi);
+}
+
+void main() {
+    vec4 color = vertexColor;
+    int k = int(floor((shapeCoord.x + 4.0) / 8.0));
+    vec2 p = vec2(shapeCoord.x - 8.0 * float(k), shapeCoord.y);
+    float A = float(extra.x) / 65535.0;
+    if (k >= 1 && k <= 4) {
+        color.a = stroke(p, k);
+    } else if (k == 5) {
+        color.a = disc(sided(p, 20, 0.0), k, A);
+    } else if (k == 6) {
+        color.a = disc(sided(p, 10, 0.0), k, A);
+    } else if (k == 7) {
+        color.a = disc(sided(p, 6, 0.0), k, A);
+    } else if (k == 8) {
+        color.a = disc(sided(p, 12, -1.57079633), k, A);
+    } else if (k == 9) {
+        color.a = disc(sided(p, 6, -1.57079633), k, A);
+    } else if (k == 10) {
+        if (dot(p, p) > 1.16) discard;
+        const float step = 0.34906585;
+        float s = floor(atan(p.y, p.x) / step);
+        float a0 = s * step, a1 = a0 + step;
+        int i0 = (int(s) + 18) % 18;
+        float l0 = lumpAt(i0), l1 = lumpAt((i0 + 1) % 18);
+        vec2 d0 = vec2(cos(a0), sin(a0)), d1 = vec2(cos(a1), sin(a1));
+        float r = ((p.x * d1.y - p.y * d1.x) / l0 + (d0.x * p.y - d0.y * p.x) / l1) / sin(step);
+        if (r >= 1.0) discard;
+        int i = r < 0.35 ? 0 : r < 0.62 ? 1 : r < 0.84 ? 2 : 3;
+        float lo = PUFF_R[i], hi = PUFF_R[i + 1], f = (r - lo) / (hi - lo);
+        vec3 inner = floor(vertexColor.rgb * 255.0 + 0.5);
+        vec3 outer = vec3(float((extra.w >> 8) & 0xFF), float(extra.w & 0xFF), floor(vertexColor.a * 255.0 + 0.5));
+        color.rgb = mix(floor(mix(inner, outer, lo) + 0.0001), floor(mix(inner, outer, hi) + 0.0001), f) / 255.0;
+        float PA = float(extra.z) / 65535.0;
+        color.a = mix(q8(PA * PUFF_A[i]), q8(PA * PUFF_A[i + 1]), f);
+    }
+    if (k == 11) {
+        if (dot(p, p) > 1.16) discard;
+        const float step = 0.52359878;
+        float s = floor(atan(p.y, p.x) / step);
+        float a0 = s * step, a1 = a0 + step;
+        int i0 = (int(s) + 12) % 12;
+        float l0 = lumpAt(i0), l1 = lumpAt((i0 + 1) % 12);
+        vec2 d0 = vec2(cos(a0), sin(a0)), d1 = vec2(cos(a1), sin(a1));
+        if (((p.x * d1.y - p.y * d1.x) / l0 + (d0.x * p.y - d0.y * p.x) / l1) / sin(step) > 1.0) discard;
+        fragColor = vec4(0.0);
+        return;
+    }
+    if (color.a <= 0.0) {
+        discard;
+    }
+#ifdef PACK
+    if (gl_FragCoord.z < texelFetch(Sampler1, ivec2(gl_FragCoord.xy), 0).r - 0.000001) {
+        discard;
+    }
+    if (gl_FragCoord.z < texelFetch(Sampler0, ivec2(gl_FragCoord.xy), 0).r - 0.000001) {
+        color.a *= 0.4;
+    }
+#endif
+    color *= ColorModulator;
+#ifndef NO_FOG
+    color *= (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd));
+#endif
+    fragColor = color;
+}

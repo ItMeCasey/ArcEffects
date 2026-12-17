@@ -16,6 +16,10 @@ public final class ArcClouds {
     private ArcClouds() {
     }
 
+    static Clouds.Style style() {
+        return style;
+    }
+
     public static boolean enabled() {
         return style != null;
     }
@@ -39,7 +43,7 @@ public final class ArcClouds {
 
     static void draw(Canvas canvas, ClientLevel level, float partialTick) {
         Clouds.Style now = style;
-        if (now == null || !level.dimensionType().hasSkyLight()) {
+        if (CloudShader.enabled() || now == null || !level.dimensionType().hasSkyLight()) {
             return;
         }
         double day = (level.getOverworldClockTime() % 24000 + partialTick) / 24000.0;

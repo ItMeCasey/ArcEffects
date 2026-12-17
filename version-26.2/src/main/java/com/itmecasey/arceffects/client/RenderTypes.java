@@ -58,6 +58,33 @@ public final class RenderTypes {
     public static final RenderType SHADE = RenderType.create("arceffects_shade",
             RenderSetup.builder(SHADE_PIPELINE).createRenderSetup());
 
+    private static RenderPipeline soft(String name, RenderPipeline.Snippet base, BlendFunction blend, boolean fog, boolean pack, boolean occluder) {
+        var b = RenderPipeline.builder(base)
+                .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/soft_" + name))
+                .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft_legacy"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft_legacy"))
+                .withVertexBinding(0, com.mojang.blaze3d.vertex.DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)
+                .withColorTargetState(occluder
+                        ? new ColorTargetState(java.util.Optional.of(blend), com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE)
+                        : new ColorTargetState(blend))
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, occluder))
+                .withCull(true);
+        if (pack) {
+            b = b.withShaderDefine("PACK").withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0_SAMPLER1);
+        }
+        return (fog ? b : b.withShaderDefine("NO_FOG")).build();
+    }
+
+    // drawn by EffectManager in its own passes, so these have no render types
+    public static final RenderPipeline SOFT_GLOW_PIPELINE = soft("glow", RenderPipelines.MATRICES_FOG_SNIPPET, BlendFunction.LIGHTNING, true, false, false);
+    public static final RenderPipeline SOFT_SHADE_PIPELINE = soft("shade", RenderPipelines.MATRICES_FOG_SNIPPET, BlendFunction.TRANSLUCENT, true, false, false);
+    public static final RenderPipeline SOFT_SKY_PIPELINE = soft("sky", RenderPipelines.DEBUG_FILLED_SNIPPET, BlendFunction.TRANSLUCENT, false, false, false);
+    public static final RenderPipeline PACK_GLOW_PIPELINE = soft("pack_glow", RenderPipelines.MATRICES_FOG_SNIPPET, BlendFunction.LIGHTNING, true, true, false);
+    public static final RenderPipeline PACK_SHADE_PIPELINE = soft("pack_shade", RenderPipelines.MATRICES_FOG_SNIPPET, BlendFunction.TRANSLUCENT, true, true, false);
+    public static final RenderPipeline PACK_SKY_PIPELINE = soft("pack_sky", RenderPipelines.DEBUG_FILLED_SNIPPET, BlendFunction.TRANSLUCENT, false, true, false);
+    public static final RenderPipeline SOFT_OCCLUDER_PIPELINE = soft("occluder", RenderPipelines.MATRICES_FOG_SNIPPET, BlendFunction.TRANSLUCENT, false, false, true);
+
     private RenderTypes() {
     }
 
@@ -71,7 +98,9 @@ public final class RenderTypes {
             java.lang.reflect.Field field = RenderPipelines.class.getDeclaredField("PIPELINES_BY_LOCATION");
             field.setAccessible(true);
             java.util.Map<Identifier, RenderPipeline> all = (java.util.Map<Identifier, RenderPipeline>) field.get(null);
-            for (RenderPipeline pipeline : new RenderPipeline[] {GLOW_PIPELINE, SHADE_PIPELINE, SKY_PIPELINE, OCCLUDER_PIPELINE}) {
+            for (RenderPipeline pipeline : new RenderPipeline[] {GLOW_PIPELINE, SHADE_PIPELINE, SKY_PIPELINE, OCCLUDER_PIPELINE,
+                    SOFT_GLOW_PIPELINE, SOFT_SHADE_PIPELINE, SOFT_SKY_PIPELINE, SOFT_OCCLUDER_PIPELINE,
+                    PACK_GLOW_PIPELINE, PACK_SHADE_PIPELINE, PACK_SKY_PIPELINE, CloudShader.PIPELINE}) {
                 all.put(pipeline.getLocation(), pipeline);
             }
         } catch (ReflectiveOperationException e) {
