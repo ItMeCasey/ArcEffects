@@ -67,5 +67,5 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] Merge to main and release (w:2)
 - [ ] Fix volumetric cloud cost: about 14 fps with any generated clouds on (w:4)
 - [ ] Fix pillar, dome and portal: clouds show through them (w:2)
-- [ ] Fix orbit cost: about 60 fps lost with it on (w:2)
+- [ ] Fix orbit cost: 370 fps drops below 290 with it on (w:2)
 - [ ] Fix lightning strike sound: only audible within 48 blocks (w:1)
