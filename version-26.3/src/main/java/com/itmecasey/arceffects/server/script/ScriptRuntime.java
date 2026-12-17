@@ -60,6 +60,8 @@ public final class ScriptRuntime {
         final EffectDef def;
         final ServerLevel level;
         final Vec3 origin;
+        /** Where {@code self} and {@code hand} are when no entity caused the effect, or null for the origin. */
+        final Vec3 start;
         final Entity source, target;
         final Overrides overrides;
         final Timeline.Cursor cursor;
@@ -70,7 +72,8 @@ public final class ScriptRuntime {
         final List<UUID> endless = new ArrayList<>();
         int age;
 
-        Running(String id, EffectDef def, ServerLevel level, Vec3 origin, Entity source, Entity target, Overrides overrides) {
+        Running(String id, EffectDef def, ServerLevel level, Vec3 origin, Vec3 start, Entity source, Entity target, Overrides overrides) {
+            this.start = start;
             this.id = id;
             this.def = def;
             this.level = level;
@@ -86,6 +89,12 @@ public final class ScriptRuntime {
 
     private static final Map<UUID, Running> RUNNING = new LinkedHashMap<>();
     private static ResourceManager loadedFrom;
+    private static MinecraftServer server;
+
+    /** The server that is running, or null. */
+    static MinecraftServer server() {
+        return server;
+    }
 
     private ScriptRuntime() {
     }
@@ -93,9 +102,13 @@ public final class ScriptRuntime {
     public static void install() {
         ScriptConfig.install();
         BarelyCoreEvents.commands((dispatcher, access) -> ArcFxCommand.register(dispatcher));
-        BarelyCoreEvents.serverStarted(ScriptRuntime::load);
+        BarelyCoreEvents.serverStarted(started -> {
+            server = started;
+            load(started);
+        });
         BarelyCoreEvents.serverTick(ScriptRuntime::tick);
-        BarelyCoreEvents.serverStopping(server -> {
+        BarelyCoreEvents.serverStopping(stopping -> {
+            server = null;
             RUNNING.clear();
             loadedFrom = null;
             EFFECTS.files(Map.of());
@@ -185,10 +198,15 @@ public final class ScriptRuntime {
 
     /** Starts an effect. Returns its handle, or null if too many are playing already. */
     public static UUID play(String id, EffectDef def, ServerLevel level, Vec3 origin, Entity source, Entity target, Overrides overrides) {
-        if (RUNNING.size() >= MAX_RUNNING || !finite(origin)) {
+        return play(id, def, level, origin, null, source, target, overrides);
+    }
+
+    /** As above, with a point for {@code self} and {@code hand} to be at when there is no source entity. */
+    public static UUID play(String id, EffectDef def, ServerLevel level, Vec3 origin, Vec3 start, Entity source, Entity target, Overrides overrides) {
+        if (RUNNING.size() >= MAX_RUNNING || !finite(origin) || (start != null && !finite(start))) {
             return null;
         }
-        Running running = new Running(id, def, level, origin, source, target, overrides);
+        Running running = new Running(id, def, level, origin, start, source, target, overrides);
         RUNNING.put(running.handle, running);
         notify(running, true, null);
         advance(running);

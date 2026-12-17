@@ -40,7 +40,8 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Effects and triggers as datapack JSON, /arcfx and the ArcScripts runtime API (26.3, all three loaders) (w:5)
 - [ ] Port authored effects to the other 14 builds, docs/porting-scripting.md (w:4)
 - [ ] CraftTweaker bridge where supported (w:2)
-- [ ] ModJS global with docs and tests (w:4)
+- [x] ModJS global with docs and tests, checked in game with ModJS on NeoForge, Forge and Fabric 26.3: docs/scripting.md, `scripts/modjs_test.py` (w:3)
+- [ ] ModJS global on the other 14 builds, docs/porting-scripting.md (w:2)
 - [ ] KubeJS bridge (w:2)
 
 ## Adoption

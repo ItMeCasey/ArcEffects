@@ -93,6 +93,11 @@ public final class Layer {
     /** Presets that run from one point to another, so without a "from" and "to" they go from the hand to the origin. */
     private static final Set<String> BEAM_LIKE = Set.of("bullet", "pulse", "chain", "drill", "drill_fan", "rifle", "rifle_jump");
 
+    /** Whether a preset runs from one point to another, as beams do. */
+    public static boolean beamLike(String preset) {
+        return BEAM_LIKE.contains(preset) || (Catalog.presets().containsKey(preset) && Catalog.preset(preset).effect().equals("beam"));
+    }
+
     private static Set<String> with(Set<String> base, String... more) {
         Set<String> out = new HashSet<>(base);
         out.addAll(TIMING);

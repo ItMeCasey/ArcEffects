@@ -6,6 +6,8 @@ JSON files, and `/reload` applies your changes while the game is running.
 
 Available on Minecraft 26.3 (NeoForge, Forge and Fabric). The other versions follow; see [porting-scripting.md](porting-scripting.md).
 
+Using ModJS? Everything here can also be done from a script, without a datapack: see [scripting.md](scripting.md).
+
 ## Your first effect
 
 1. Make a datapack folder in your world: `saves/<world>/datapacks/mypack/` (on a server, `world/datapacks/mypack/`).

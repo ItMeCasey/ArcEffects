@@ -1,0 +1,254 @@
+# Arc Effects with ModJS
+
+With [ModJS](https://github.com/ItMeCasey/ModJS) installed, your scripts get a global called `ArcEffects`. You can play
+effects, build your own, decide what sets them off, and react when they start and end. No Java and no datapack needed.
+
+Available on Minecraft 26.3 (NeoForge, Forge and Fabric). ModJS is optional: Arc Effects works the same without it.
+
+Put the examples on this page in a file in `modjs/server_scripts/`, for example `modjs/server_scripts/effects.js`, then run
+`/reload` (or `/modjs reload`). Edit, `/reload`, try again.
+
+## Play an effect
+
+A magic stick: right-click with it and whatever you look at explodes.
+
+```js
+ItemEvents.rightClicked('minecraft:stick', event => {
+  ArcEffects.play('explosion').at(event.player).toLook(32).start();
+});
+```
+
+Read it left to right: play the `explosion`, the player is doing it, put it where they are looking (up to 32 blocks away), go.
+Nothing happens until `.start()`.
+
+A beam from the player to a fixed spot, twice as wide and green:
+
+```js
+ItemEvents.rightClicked('minecraft:blaze_rod', event => {
+  ArcEffects.play('laser').from(event.player).to(100, 70, -40).width(2).color('#40ff60').start();
+});
+```
+
+A beam from wherever the player stands to whatever they are looking at:
+
+```js
+ItemEvents.rightClicked('minecraft:amethyst_shard', event => {
+  ArcEffects.play('lightning').from(event.player).toLook(48).start();
+});
+```
+
+No player at all, only positions:
+
+```js
+BlockEvents.rightClicked('minecraft:bell', event => {
+  ArcEffects.play('helix').from(event.x + 0.5, event.y + 1, event.z + 0.5).to(event.x + 0.5, event.y + 12, event.z + 0.5).start();
+});
+```
+
+## Say where
+
+| Method | What it means |
+|---|---|
+| `.at(player)` | It happens at the player, and the player is the one doing it (`self` and `hand` in the effect) |
+| `.at(x, y, z)` | It happens at this position |
+| `.from(player)` | The player is doing it. Beams start at their hand and follow them |
+| `.from(x, y, z)` | Beams start at this position |
+| `.to(x, y, z)` | It happens at this position. Beams end here |
+| `.to(mob)` | It happens at this mob, and the mob is the effect's `target`. Beam presets follow it |
+| `.toLook(32)` | It happens where the player is looking, up to 32 blocks away. If that is a mob, the mob is the `target`. Needs `.at(player)` or `.from(player)` |
+| `.dimension('minecraft:the_nether')` | Which world a position is in. Without it: the player's or mob's world, otherwise the overworld |
+
+Anywhere a place goes, you can pass a player, any entity, a player's name (`'Steve'`), a block position (`event.pos`), three
+numbers, `[x, y, z]` or `{x: 1, y: 64, z: 1}`.
+
+## Say what
+
+`ArcEffects.play(...)` takes one of three things:
+
+- **A preset**, one of the ready-made effects: `'laser'`, `'explosion'`, `'tornado'`, `'dome'`... The full list is in
+  [effects.md](effects.md#preset), or ask `ArcEffects.presets()`.
+- **The id of an effect** you defined, or that a datapack did: `'mypack:boom'`.
+- **The effect itself**, written out: `{ layers: [ ... ] }`.
+
+## Change the look for one play
+
+Add any of these before `.start()`:
+
+| Method | Meaning | Range |
+|---|---|---|
+| `.color('#8a2bff')` | Main color. `0x8a2bff` works too | |
+| `.width(2)` | How fat it is; 1 is normal | 0 to 64 |
+| `.radius(4)` | How big it is, in blocks | 0 to 128 |
+| `.scale(2)` | Width and radius together | 0.01 to 64 |
+| `.intensity(1.5)` | Brightness; 1 is normal | 0 to 8 |
+| `.speed(2)` | Animation speed; 1 is normal | 0 to 32 |
+| `.count(12)` | Strands, bolts, sparks or puffs | 0 to 256 |
+| `.life(100)` | How long it lasts, in ticks (20 ticks are a second). 0 is until it is stopped | 0 to 72000 |
+| `.light(8)` | How far it lights up the blocks around it | 0 to 16 |
+
+## Make your own effect
+
+`ArcEffects.define(id, effect)` takes exactly what an effect JSON file contains, written as a JavaScript object. Everything in
+[effects.md](effects.md#effects) works: presets, beams, parts, sounds, screen shake, damage, fire, knockback, potions, timing
+and repeats.
+
+```js
+ArcEffects.define('mypack:void_strike', {
+  layers: [
+    { type: 'beam', path: 'helix', style: 'laser', color: '#9b5cff', life: 25 },
+    { preset: 'explosion', at: 6, color: '#8a2bff', radius: 3 },
+    { type: 'sound', at: 6, sound: 'minecraft:entity.wither.shoot', pitch: 0.7 },
+    { type: 'screen', at: 6, shake: 5, radius: 24 },
+    { type: 'damage', at: 8, amount: 8, radius: 4 },
+    { type: 'potion', at: 8, effect: 'minecraft:slowness', seconds: 4, radius: 4 },
+  ],
+});
+
+ItemEvents.rightClicked('minecraft:breeze_rod', event => {
+  ArcEffects.play('mypack:void_strike').at(event.player).toLook(32).start();
+});
+```
+
+Because it is JavaScript, you can make many at once:
+
+```js
+const gems = { ruby: '#ff3040', emerald: '#30ff70', sapphire: '#3070ff' };
+for (var name in gems) {
+  ArcEffects.define('mypack:' + name + '_burst', { preset: 'burst', color: gems[name], radius: 3 });
+}
+```
+
+## Make something set it off
+
+`ArcEffects.trigger(id, trigger)` takes what a trigger JSON file contains. You do not need an event handler for these:
+
+```js
+ArcEffects.trigger('mypack:staff', {
+  on: 'item_use',
+  match: { item: 'minecraft:blaze_rod', item_name: 'Void Staff' },
+  play: 'mypack:void_strike',
+  cooldown: 30,
+});
+```
+
+The events are `item_use`, `hit_entity`, `kill`, `block_place`, `block_break`, `block_click`, `projectile_impact`, `enter_area`,
+`weather_change` and `block_ambient`. What each one can match on is in [effects.md](effects.md#triggers).
+
+```js
+ArcEffects.define('mypack:altar_glow', { preset: 'vortex', color: '#ffb030', radius: 2 });
+
+// every lodestone has a vortex on it, for as long as it is there
+ArcEffects.trigger('mypack:altar', {
+  on: 'block_ambient',
+  match: { block: 'minecraft:lodestone' },
+  play: 'mypack:altar_glow',
+  offset: [0, 1.5, 0],
+});
+
+// walking into the throne room
+ArcEffects.trigger('mypack:throne', {
+  on: 'enter_area',
+  area: { min: [100, 60, 100], max: [120, 80, 120] },
+  play: 'mypack:void_strike',
+  cooldown: 2400,
+});
+```
+
+## Stop an effect
+
+`.start()` gives you the play back. Some effects (`dome`, `vortex`, `portal`, `tornado`, anything with `life: 0`) last until
+you stop them.
+
+```js
+const shields = {};
+
+ItemEvents.rightClicked('minecraft:heart_of_the_sea', event => {
+  const name = event.playerName;
+  if (shields[name] && shields[name].running()) {
+    shields[name].stop();
+  } else {
+    shields[name] = ArcEffects.play('dome').from(event.player).at(event.player).color('#40c8ff').start();
+  }
+});
+```
+
+## React when an effect starts or ends
+
+```js
+ArcEffects.on('end', 'mypack:void_strike', event => {
+  if (event.player && event.reason == 'finished') {
+    ArcEffects.flash(event.player, '#8a2bff');
+  }
+});
+
+ArcEffects.on('start', event => {
+  console.log(event.effect + ' started at ' + event.x + ' ' + event.y + ' ' + event.z);
+});
+```
+
+## Screens and clouds
+
+```js
+PlayerEvents.loggedIn(event => {
+  ArcEffects.flash(event.player, '#ffd27a', 40, 0.6);
+  ArcEffects.shake(event.player, 4, 20);
+  ArcEffects.clouds(event.player, 'sunset');
+});
+```
+
+## Everything on the global
+
+| Call | Does | Gives back |
+|---|---|---|
+| `ArcEffects.play(what)` | Starts describing a play; finish with `.start()` | `.start()` gives the play: `.stop()`, `.running()`, `.effect`, `.id` |
+| `ArcEffects.define(id, effect)` | Adds or replaces an effect | `true` if it was accepted |
+| `ArcEffects.trigger(id, trigger)` | Adds or replaces a trigger | `true` if it was accepted |
+| `ArcEffects.removeEffect(id)`, `removeTrigger(id)` | Takes back what these scripts defined or disabled under that id | `true` if there was anything |
+| `ArcEffects.disableEffect(id)`, `disableTrigger(id)` | Switches one off, including one from a datapack | `true` |
+| `ArcEffects.exists(id)` | Whether there is an effect with this id | `true` or `false` |
+| `ArcEffects.effects()`, `triggers()`, `presets()` | The ids, and the preset names | a list |
+| `ArcEffects.stop()` | Stops every effect from scripts and datapacks | how many |
+| `ArcEffects.stop(id)` | Stops every play of one effect | how many |
+| `ArcEffects.on('start', fn)`, `on('end', fn)` | Calls `fn` for every effect that starts or ends | `true` |
+| `ArcEffects.on('end', id, fn)` | The same, for one effect id | `true` |
+| `ArcEffects.shake(who, degrees, ticks)` | Camera shake, 0 to 45 degrees. `ticks` can be left out | `true` if it was done |
+| `ArcEffects.recoil(who, degrees, ticks)` | A kick upward | `true` if it was done |
+| `ArcEffects.fov(who, degrees, ticks)` | A field-of-view kick; negative zooms in | `true` if it was done |
+| `ArcEffects.flash(who, color, ticks, amount)` | A flash around the screen edges. `ticks` and `amount` (0 to 1) can be left out | `true` if it was done |
+| `ArcEffects.clouds(who, style)` | Generated clouds: `fluffy` `overcast` `storm` `sunset` `swirl`, or `off` | `true` if it was done |
+| `ArcEffects.clouds(style)` | The same for everyone, including players who join later | `true` if it was done |
+
+`who` is a player, a player's name, a list of either, or `'all'`.
+
+The event a function gets from `ArcEffects.on` has `effect`, `handle`, `player` (or `null`), `entity`, `target`, `x`, `y`, `z`,
+`dimension` and, for `end`, `reason`: `'finished'` or `'stopped'`.
+
+## Which folder
+
+| Folder | `ArcEffects` | Use it for |
+|---|---|---|
+| `server_scripts` | yes | Almost everything. `/reload` drops what these scripts defined and listened to, and runs them again |
+| `startup_scripts` | yes | `define`, `trigger` and `on` that should exist from the moment the game starts. Changing them needs a restart. There is no world yet, so `play` belongs inside an event |
+| `client_scripts` | no | Effects are played by the server, so that every player sees them |
+
+A server script's definition wins over a startup script's and over a datapack file with the same id.
+
+## When something is wrong
+
+A mistake never stops the game, and never stops the rest of your script. It is written to the log and to `/modjs errors`, with
+the file and line:
+
+```text
+ArcEffects.define('mypack:boom'): layers[1].radius: must be between 0 and 128, got -4 (effects.js line 3)
+ArcEffects.color: a color is written '#9b5cff' (or 0x9b5cff); got the text 'purple' (effects.js line 12)
+ArcEffects.play('lazer'): there is no preset called 'lazer'. The presets are ... (effects.js line 20)
+```
+
+The same message is only logged once per reload, so a mistake inside a tick event does not flood the log.
+
+## Good to know
+
+- Effects live on the server. Players need Arc Effects; they do not need ModJS or your scripts.
+- Damage, fire, knockback, healing and potions can be switched off by the server owner with `allowGameplayActions = false` in
+  `arceffects-scripting.toml`, and `break_blocks` is off until they set `allowBlockBreaking = true`.
+- Operators can try any effect with `/arcfx play <id>` and see what is loaded with `/arcfx list`.
