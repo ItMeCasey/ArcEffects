@@ -22,8 +22,8 @@ final class Glow {
     private long builtAt = Long.MIN_VALUE;
     private long builtKey;
 
-    void draw(Canvas g, ClientLevel level, Ctx c, long tick) {
-        double power = strength(c);
+    void draw(Canvas g, ClientLevel level, Ctx c, long tick, double share) {
+        double power = strength(c) * share;
         if (power < 0.01) {
             return;
         }
@@ -40,7 +40,13 @@ final class Glow {
         int color = c.color();
         for (Lit f : faces) {
             V[] k = f.corners;
-            g.face(k[0], k[1], k[2], k[3], color, f.alpha[0] * power, f.alpha[1] * power, f.alpha[2] * power, f.alpha[3] * power);
+            // standing in for several lights can take a face past full, so it is drawn in as many layers as that needs
+            double most = Math.max(Math.max(f.alpha[0], f.alpha[1]), Math.max(f.alpha[2], f.alpha[3])) * power;
+            int layers = Math.max(1, (int) Math.ceil(most));
+            double each = power / layers;
+            for (int n = 0; n < layers; n++) {
+                g.face(k[0], k[1], k[2], k[3], color, f.alpha[0] * each, f.alpha[1] * each, f.alpha[2] * each, f.alpha[3] * each);
+            }
         }
     }
 
