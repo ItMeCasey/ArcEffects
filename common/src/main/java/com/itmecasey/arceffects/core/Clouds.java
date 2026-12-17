@@ -59,18 +59,21 @@ public final class Clouds {
 
     /**
      * @param ticks world time in ticks, with the partial tick
+     * @param phase the clock the clouds churn on, in ticks
+     * @param drift how far the clouds have blown, in blocks
+     * @param opacity 0 to 1, less than 1 while the clouds ease in or out
      * @param rain 0 to 1, how hard it is raining
      * @param thunder 0 to 1, how much of a thunderstorm it is
      * @param daylight 0 at night to 1 at noon
      * @param range how far out to draw individual clouds, in blocks; the deck behind them always reaches the horizon
      */
-    public static void draw(Canvas g, Style s, double ticks, double rain, double thunder, double daylight, double range) {
+    public static void draw(Canvas g, Style s, double ticks, double phase, double drift, double opacity, double rain, double thunder, double daylight, double range) {
         V cam = g.camera();
-        double cell = s.size * 1.35, drift = ticks / 20 * s.speed, t = ticks * 0.004 * s.swirl;
+        double cell = s.size * 1.35, t = phase * 0.004 * s.swirl;
         int base = Colors.mix(Colors.mix(s.color, s.rainColor, clamp(rain)), s.stormColor, clamp(thunder));
         double coverage = clamp(s.coverage + 0.3 * rain + 0.15 * thunder);
         double light = 0.12 + 0.88 * clamp(daylight);
-        deck(g, s, ticks, base, coverage, light, range * 1.15);
+        deck(g, s, ticks, phase, drift, opacity, base, coverage, light, range * 1.15);
         // individual clouds only add depth overhead; past that the deck does the job for a fraction of the cost
         range = Math.min(range, 150);
         int x0 = (int) Math.floor((cam.x() - drift - range) / cell), x1 = (int) Math.floor((cam.x() - drift + range) / cell);
@@ -85,7 +88,7 @@ public final class Clouds {
                 }
                 double px = (cx + r.nextDouble()) * cell + drift, pz = (cz + r.nextDouble()) * cell;
                 double far = Math.hypot(px - cam.x(), pz - cam.z());
-                double alpha = presence * (1 - Ctx.smooth((far - range * 0.62) / (range * 0.38)));
+                double alpha = opacity * presence * (1 - Ctx.smooth((far - range * 0.62) / (range * 0.38)));
                 if (alpha <= 0.02) {
                     continue;
                 }
@@ -134,7 +137,7 @@ public final class Clouds {
      * detail is spent overhead where it can be seen and the whole thing is a few thousand quads. Density comes from noise
      * sampled in world space, so it drifts over the player instead of following them.
      */
-    private static void deck(Canvas g, Style s, double ticks, int base, double coverage, double light, double maxDistance) {
+    private static void deck(Canvas g, Style s, double ticks, double phase, double drift, double opacity, int base, double coverage, double light, double maxDistance) {
         V cam = g.camera();
         // lightning inside the clouds is short, so it is followed every tick; everything else drifts slowly
         double every = s.flicker > 0 && ticks / 55 - Math.floor(ticks / 55) < 0.22 ? 1 : 5;
@@ -149,7 +152,7 @@ public final class Clouds {
             sampledBase = base;
             sampledCoverage = coverage;
             sampledLight = light;
-            sample(s, ticks, base, coverage, light, cam);
+            sample(s, ticks, phase, drift, base, coverage, light, cam);
         }
         V[] corners = new V[4];
         int[] colors = new int[4];
@@ -170,18 +173,18 @@ public final class Clouds {
                     colors[1] = rgb[i1][j];
                     colors[2] = rgb[i1][k];
                     colors[3] = rgb[i][k];
-                    alphas[0] = alpha[i][j];
-                    alphas[1] = alpha[i1][j];
-                    alphas[2] = alpha[i1][k];
-                    alphas[3] = alpha[i][k];
+                    alphas[0] = opacity * alpha[i][j];
+                    alphas[1] = opacity * alpha[i1][j];
+                    alphas[2] = opacity * alpha[i1][k];
+                    alphas[3] = opacity * alpha[i][k];
                     g.skyFace(corners, colors, alphas, maxDistance);
                 }
             }
         }
     }
 
-    private static void sample(Style s, double ticks, int base, double coverage, double light, V cam) {
-        double drift = ticks / 20 * s.speed, t = ticks * 0.0016 * (0.3 + s.swirl), scale = 1 / (s.size * 4.2);
+    private static void sample(Style s, double ticks, double phase, double drift, int base, double coverage, double light, V cam) {
+        double t = phase * 0.0016 * (0.3 + s.swirl), scale = 1 / (s.size * 4.2);
         for (int layer = 0; layer < 2; layer++) {
             double y = s.height + layer * s.size * 0.3;
             V[][] at = AT[layer];

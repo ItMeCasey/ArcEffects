@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.client;
 
+import com.itmecasey.arceffects.core.CloudFade;
 import com.itmecasey.arceffects.core.Clouds;
 import com.itmecasey.arceffects.core.Colors;
 import com.mojang.blaze3d.PrimitiveTopology;
@@ -78,7 +79,7 @@ public final class CloudShader {
     private static com.mojang.blaze3d.textures.GpuTexture bakeDepth;
     private static com.mojang.blaze3d.textures.GpuTextureView bakeDepthView;
     private static com.mojang.blaze3d.textures.GpuSampler sampler;
-    private static Clouds.Style baked;
+    private static int baked = -1;
     private static int column;
     private static long lastFrame;
     private static GpuBuffer quad;
@@ -131,7 +132,7 @@ public final class CloudShader {
     /** How far a storm style should pull the world's fog toward its own dark sky, 0 to 1. */
     public static float fogStorm() {
         Clouds.Style s = ArcClouds.style();
-        return s == null || !enabled ? 0 : (float) Math.min(1, s.flicker() * 0.95);
+        return s == null || !enabled ? 0 : (float) Math.min(1, s.flicker() * 0.95) * ArcClouds.amount();
     }
 
     /** The sky's share of the world's lighting, under the current clouds. */
@@ -174,28 +175,33 @@ public final class CloudShader {
         double day = (level.getOverworldClockTime() % 24000 + partial) / 24000.0;
         double sunAngle = day * 2 * Math.PI;
         float daylight = (float) Math.max(0, Math.min(1, 0.5 + 1.6 * Math.sin(sunAngle)));
+        CloudFade fade = ArcClouds.fade();
+        fade.follow(ticks, camera.x, camera.z);
+        double drift = fade.drift(ticks);
+        float opacity = (float) fade.amount();
         float rain = level.getRainLevel(partial), thunder = level.getThunderLevel(partial);
         int color = Colors.mix(Colors.mix(s.color(), s.rainColor(), Math.min(1, rain)), s.stormColor(), Math.min(1, thunder));
         float coverage = (float) Math.min(1, s.coverage() + 0.3 * rain + 0.15 * thunder);
         // the settings ride in the texture matrix
         Matrix4f settings = new Matrix4f(
-                (float) (camera.x % 100000), (float) camera.y, (float) (camera.z % 100000), (float) (ticks % 200000),
+                (float) ((camera.x + fade.shiftX()) % 100000), (float) camera.y, (float) ((camera.z + fade.shiftZ()) % 100000), (float) fade.time(ticks),
                 (float) s.height(), coverage, (float) s.size(), (float) s.swirl(),
                 (float) Math.cos(sunAngle), (float) Math.sin(sunAngle), 0.22F, daylight,
-                rain, thunder, (float) s.flicker(), (float) ((ticks / 20 * s.speed()) % 100000));
+                rain, thunder, (float) s.flicker(), (float) (drift % 100000));
         float gray = Math.max(rain, thunder);
         Vector3f horizon = new Vector3f(0.70F, 0.79F, 0.92F).lerp(new Vector3f(0.45F, 0.48F, 0.53F), gray).mul(0.06F + 0.94F * daylight);
         Vector4f tint = new Vector4f((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1);
         var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         var indexBuffer = indices.getBuffer(6);
         var target = minecraft.gameRenderer.mainRenderTarget();
-        double drift = ticks / 20 * s.speed();
         double thick = s.size() * 0.5;
         // up in or above the layer there is no single sky to bake, so it is marched directly
         boolean direct = (camera.y > s.height() - 6 && camera.y < s.height() + s.size() * (1.15 + 0.55 * Math.max(0, s.coverage() - 0.4)) * (1 + 0.62 * Math.min(1, s.flicker())));
         Matrix4f uniforms;
         if (direct) {
             uniforms = settings;
+            // marched straight onto the screen, so the fade rides in the tint
+            tint.w = opacity;
         } else {
             if (previous == null) {
                 previous = newSky();
@@ -209,9 +215,9 @@ public final class CloudShader {
             long now = System.nanoTime();
             double dt = Math.min(0.1, (now - lastFrame) / 1e9);
             lastFrame = now;
-            if (!s.equals(baked) || shown.from.distanceToSqr(camera) > 96 * 96 || (shown.from.y > s.height()) != (camera.y > s.height())) {
+            if (baked != ArcClouds.fade().generation() || shown.from.distanceToSqr(camera) > 96 * 96 || (shown.from.y > s.height()) != (camera.y > s.height())) {
                 // a new style, or a long jump: make the whole sky now
-                baked = s;
+                baked = ArcClouds.fade().generation();
                 column = 0;
                 for (Sky sky : new Sky[] {previous, shown}) {
                     snapshot(sky, camera, ticks, drift, settings, tint, horizon);
@@ -236,7 +242,7 @@ public final class CloudShader {
                     (float) (camera.x - previous.from.x - (drift - previous.drift)), (float) (camera.y - previous.from.y), (float) (camera.z - previous.from.z), column / (float) WIDTH,
                     (float) (camera.x - shown.from.x - (drift - shown.drift)), (float) (camera.y - shown.from.y), (float) (camera.z - shown.from.z), (float) (s.height() + thick - camera.y),
                     (float) Math.min(1, Math.max(thunder, s.flicker() * 0.95)), (float) s.flicker(), (float) (ticks % 200000), daylight,
-                    (float) (camera.x - drift), (float) s.size(), (float) camera.z, 0);
+                    (float) (camera.x - drift), (float) s.size(), (float) camera.z, opacity);
         }
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(viewRotation), tint, horizon, uniforms);
         try (var pass = device.createCommandEncoder().createRenderPass(() -> "Arc Effects clouds",

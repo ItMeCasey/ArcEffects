@@ -33,7 +33,7 @@ void main() {
     float storm = Settings[2].x, flicker = Settings[2].y, time = Settings[2].z, day = Settings[2].w;
     if (dir.y < 0.0 && Settings[1].w > 0.0) {
         if (storm <= 0.0) discard;
-        fragColor = vec4(vec3(0.215, 0.235, 0.245) * (0.12 + 0.88 * day), storm * 0.97);
+        fragColor = vec4(vec3(0.215, 0.235, 0.245) * (0.12 + 0.88 * day), storm * 0.97 * Settings[3].w);
         return;
     }
     // where this line of sight meets the cloud layer, seen from where each sky was made
@@ -51,5 +51,5 @@ void main() {
             color += vec3(0.75, 0.8, 1.0) * clamp((spot - 0.58) * 5.0 * flicker, 0.0, 1.5) * pow(1.0 - f / 0.2, 2.0) * 0.55 * smoothstep(0.02, 0.2, abs(dir.y));
         }
     }
-    fragColor = vec4(min(color, vec3(1.0)), c.a);
+    fragColor = vec4(min(color, vec3(1.0)), c.a * Settings[3].w);
 }
