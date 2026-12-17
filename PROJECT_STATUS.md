@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-17
-Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; all 17 builds pass the dedicated server test.
+Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; authored effects and ModJS on all 17 builds, KubeJS on 4 and CraftTweaker on 4, on the local scripting-final branch and not released.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
 ## Foundation
@@ -38,10 +38,9 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 ## API
 - [x] Server API, tested on a dedicated server with a connected client: `scripts/server_test.py` (w:3)
 - [x] Effects and triggers as datapack JSON, /arcfx and the ArcScripts runtime API (26.3, all three loaders) (w:5)
-- [ ] Port authored effects to the other 14 builds, docs/porting-scripting.md (w:4)
-- [ ] CraftTweaker bridge where supported (w:2)
+- [x] Authored effects on all 17 builds, checked in game: `scripts/scripting_test.py` (w:4)
 - [x] ModJS global with docs and tests, checked in game with ModJS on NeoForge, Forge and Fabric 26.3: docs/scripting.md, `scripts/modjs_test.py` (w:3)
-- [ ] ModJS global on the other 14 builds, docs/porting-scripting.md (w:2)
+- [x] ModJS global on the other 14 builds, checked in game with ModJS on all 17 (w:2)
 - [x] CraftTweaker (ZenScript) support on the four builds CraftTweaker exists for, checked in game with it: docs/scripting.md, `scripts/crafttweaker_test.py` (w:2)
 - [x] KubeJS bridge, checked in game with KubeJS on Forge and Fabric 1.20.1 and NeoForge 1.21.1 and 26.1.2: `scripts/kubejs_test.py` (w:2)
 
@@ -61,7 +60,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Branding, CurseForge description, CI and release workflow (w:3)
 - [x] 2026.12.1 uploaded to CurseForge as Beta, 17 files (w:2)
 - [x] 2026.12.2 uploaded to CurseForge as Beta, 17 files (w:2)
-- [ ] ModJS and KubeJS support (w:3)
+- [~] ModJS, KubeJS and CraftTweaker support: done and checked on scripting-final, not merged to main or released (w:3)
 - [ ] Wiki (w:2)
 
 ## Shader renderer (branch fps-fixes, not released)
