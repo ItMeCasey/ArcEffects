@@ -90,7 +90,7 @@ engines use the same format through `ArcScripts`.
 ## Clouds
 
 A generated cloud layer that replaces vanilla's: `/arcclouds fluffy` (also `overcast`, `storm`, `sunset`, `swirl`, and `off`),
-or `ArcClouds.set(style)` from a mod. They darken when it rains and again in a thunderstorm.
+or `ArcClouds.set(style)` from a mod. They darken when it rains and again in a thunderstorm. They ease in, out and from one style to another over five seconds.
 
 ## Particles
 

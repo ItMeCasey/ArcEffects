@@ -29,6 +29,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] Items and fluids traveling along a beam (orbs are done) (w:2)
 - [x] Optional light on any effect, the Tech Lights way (w:3)
 - [x] Generated clouds, with `/arcclouds` (w:3)
+- [x] Generated clouds ease in, out and between styles over 5 seconds, with the storm darkening (w:2)
 - [x] Sounds: picked by Casey, held loops for beams, triggered in game by the server test (w:3)
 
 ## Particles
