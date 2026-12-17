@@ -111,3 +111,20 @@ repositories {
 dependencies {
     implementation 'com.itmecasey:barelycore:1.21.1-neoforge-2026.12.3'
 }
+
+// CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
+// scripts/crafttweaker_test.py.
+sourceSets.main.java.srcDir '../common/src/crafttweaker/java'
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'com.blamejared.crafttweaker' }
+    }
+}
+dependencies {
+    compileOnly('com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:21.0.38') { transitive = false }
+    if (project.hasProperty('craftTweaker')) {
+        runtimeOnly('com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:21.0.38') { transitive = false }
+    }
+}

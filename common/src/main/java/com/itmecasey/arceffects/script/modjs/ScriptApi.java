@@ -24,6 +24,7 @@ public final class ScriptApi {
     private final Consumer<String> errorList;
     private final ClassLoader loader;
     private final Set<String> reported = ConcurrentHashMap.newKeySet();
+    private java.util.function.Supplier<String> locator = this::rhinoLocation;
 
     /**
      * @param owner who the definitions and listeners belong to, such as {@code modjs:server}
@@ -39,6 +40,21 @@ public final class ScriptApi {
 
     Backend backend() {
         return backend;
+    }
+
+    /** For a script engine other than Rhino: how to say which script line is running, such as " (boom.zs line 12)". */
+    public ScriptApi locatedBy(java.util.function.Supplier<String> locator) {
+        this.locator = locator;
+        return this;
+    }
+
+    /** For a bridge that has to read something (JSON text, say) before it can make the call. */
+    public void reportProblem(String method, Throwable error) {
+        report(method, error);
+    }
+
+    private String location() {
+        return locator.get();
     }
 
     // playing
@@ -218,6 +234,10 @@ public final class ScriptApi {
     /** A script function as a Consumer, through the engine's own conversion. */
     @SuppressWarnings("unchecked")
     private Consumer<Object> callback(Object function) {
+        if (function instanceof Consumer<?> java) {
+            // a script engine that hands over Java functions, such as ZenScript
+            return (Consumer<Object>) java;
+        }
         if (!JsValues.isFunction(function)) {
             throw new IllegalArgumentException("the last thing is the function to call, such as event => { ... }; got " + JsValues.describe(function));
         }
@@ -368,7 +388,7 @@ public final class ScriptApi {
     }
 
     /** " (boom.js line 12)" for the script line that is running, or "" if the engine cannot say. */
-    private String location() {
+    private String rhinoLocation() {
         try {
             Class<?> context = Class.forName("org.mozilla.javascript.Context", false, loader);
             Object thrown;

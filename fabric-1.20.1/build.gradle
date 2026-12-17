@@ -120,3 +120,23 @@ dependencies {
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
 }
+
+// CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
+// scripts/crafttweaker_test.py.
+sourceSets.main.java.srcDir '../common/src/crafttweaker/java'
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'com.blamejared.crafttweaker' }
+    }
+}
+dependencies {
+    modCompileOnly('com.blamejared.crafttweaker:CraftTweaker-fabric-1.20.1:14.0.60') { transitive = false }
+    if (project.hasProperty('craftTweaker')) {
+        // nested in CraftTweaker's jar, which Loom does not unpack for dev runs
+        localRuntime 'org.reflections:reflections:0.10.2'
+        localRuntime 'org.javassist:javassist:3.29.0-GA'
+        modLocalRuntime('com.blamejared.crafttweaker:CraftTweaker-fabric-1.20.1:14.0.60') { transitive = false }
+    }
+}
