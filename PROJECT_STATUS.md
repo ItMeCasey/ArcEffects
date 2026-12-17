@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-16
+Updated: 2026-12-17
 Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; all 17 builds pass the dedicated server test.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
@@ -59,3 +59,9 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] 2026.12.2 uploaded to CurseForge as Beta, 17 files (w:2)
 - [ ] ModJS and KubeJS support (w:3)
 - [ ] Wiki (w:2)
+
+## Shader renderer (branch fps-fixes, not released)
+- [x] Shader effects and volumetric clouds on all 17 builds, checked in game (w:5)
+- [ ] Test with Iris/Oculus shader packs on builds other than NeoForge 26.3 (w:2)
+- [ ] Play test: effects and clouds in motion, above the clouds, in terrain (w:2)
+- [ ] Merge to main and release (w:2)
