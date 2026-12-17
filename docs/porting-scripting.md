@@ -1,0 +1,101 @@
+# Porting authored effects to the other builds
+
+Authored effects (docs/effects.md) were built on 26.3. This is what each other build needs to get them. There are 17 builds: three
+loaders each on 26.4, 26.3, 26.2, 26.1.2, plus NeoForge, Forge and Fabric 1.21.1, and Forge and Fabric 1.20.1.
+
+## What is already shared, and needs nothing
+
+Compiled into every build from `common/` as it is. No Minecraft imports, nothing newer than Java 17:
+
+- `common/src/main/java/com/itmecasey/arceffects/script/`: JSON, validation, timeline, per-owner definitions, builders
+- `common/src/main/java/com/itmecasey/arceffects/core/Parts.java` and its registration in `Catalog`
+- `common/src/test/java/com/itmecasey/arceffects/script/ScriptTest.java` (reads `../examples/datapack`, relative to the loader folder)
+
+The loader modules need **no code changes**: everything is started from `ArcEffectsMod.init()` through Barely Core, and the game
+hooks are mixins in the shared `arceffects.mixins.json`.
+
+## What is copied into each `version-<mc>/`
+
+From `version-26.3/src/main/`:
+
+1. `java/.../api/ArcScripts.java`
+2. `java/.../server/script/` (6 files)
+3. `java/.../net/CloudsPayload.java`
+4. `java/.../mixin/script/` (5 files), and the `"mixins"` line in `resources/arceffects.mixins.json`
+5. In `ArcEffectsMod.init()`: `ScriptRuntime.install()` and the `CloudsPayload` registration
+6. In `server/Lasting.java`: `has(UUID)`
+7. In `client/ArcClouds.java`: `fromServer(String)` and `tick(Minecraft)`, and the tick registration in `ArcEffectsClient.init()`
+
+From `version-26.3/src/dev/` for the in-game check: `ScriptTestClient`, `ScriptTestServer`, and the `ARCEFFECTS_SCRIPTTEST` branch in
+`ArcEffectsMod.dev`. Then run `python scripts/scripting_test.py <loader>-<mc>`.
+
+Before writing anything against a loader, check `BarelyCore/docs/api/<loader>-<mc>-v2.txt` for `BarelyCoreEvents`,
+`BarelyCoreConfigs` and `BarelyCorePayloads.optionalPlayToClient`. `python scripts/check_core_usage.py` must pass.
+
+## Per version
+
+### 26.4 (NeoForge, Forge, Fabric; `version-26.4/`)
+
+Closest to 26.3; expect a straight copy.
+
+- `javap` the five mixin targets on all three loaders before building: `ServerPlayerGameMode` (`useItem`, `useItemOn`,
+  `handleBlockBreakAction`, `destroyBlock`), `BlockItem.place`, `LivingEntity` (`hurtServer`, `die`, field `dead`),
+  `ServerPlayer.die`, `Projectile.onHit`.
+- 26.4 refuses to send word arguments of commands to clients (see the comment in `NetTestServer`). `/arcfx` uses
+  `IdentifierArgument` and `Vec3Argument` only; confirm a client can still join and tab-complete it.
+- `examples/datapack/pack.mcmeta` has `max_format` 999, so the example pack loads as is.
+
+### 26.2 and 26.1.2 (NeoForge, Forge, Fabric; `version-26.2/`, `version-26.1.2/`)
+
+Same Java and mostly the same names.
+
+- Same `javap` check of the mixin targets.
+- Check in `Steps`: `Entity.needsSync` (older name `hasImpulse` or `hurtMarked`), `igniteForTicks`, `hurtServer`,
+  `SoundEvent.createVariableRangeEvent`, `level.playSound` overloads.
+- Check in `Triggers`: `Level.getRandom`, `LevelChunkSection.maybeHas`, `ResourceKey.identifier()`.
+- Check in `ArcFxCommand`: `Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)`.
+- Raise `min_format` in a copy of the example pack's `pack.mcmeta` (or lower it) to that version's data pack format.
+
+### 1.21.1 (NeoForge, Forge, Fabric; `version-1.21.1/` sources)
+
+- `Identifier` is `ResourceLocation`, `IdentifierArgument` is `ResourceLocationArgument`, `ResourceKey.identifier()` is `location()`.
+- Permission check is `source -> source.hasPermission(2)`.
+- `LivingEntity.hurtServer(ServerLevel, DamageSource, float)` does not exist: inject into `hurt(DamageSource, float)` (skip the
+  client side) and call `entity.hurt(source, amount)` in `Steps`.
+- Knockback sync is `entity.hurtMarked = true` plus `ClientboundSetEntityMotionPacket`.
+- `ServerPlayerGameMode.handleBlockBreakAction` and `useItem` have the same shape; verify with `javap`. `isWithinBlockInteractionRange`
+  is `canInteractWithBlock`.
+- `BuiltInRegistries.MOB_EFFECT.get(id)` returns the value: use `getHolder(id)`. `registryAccess().lookupOrThrow(..)` returns a
+  `RegistryLookup` whose `get(key)` still gives a holder.
+- `InteractionResult` is the old enum; `consumesAction()` exists.
+- Entity ignite is `igniteForTicks`; `Screenshot` and GUI accessors in the dev test client differ.
+- Example pack: `"pack_format": 48` instead of `min_format` / `max_format`.
+- Effect folders stay `data/<ns>/arceffects/effects` and `.../triggers`.
+
+### 1.20.1 (Forge, Fabric; `version-1.20.1/`, Java 17)
+
+Everything listed for 1.21.1, and:
+
+- Java 17: the 26.3 sources use `switch` over enums and strings and records only, but check for `List.getFirst` and similar when
+  merging later work.
+- `igniteForTicks` is `setRemainingFireTicks`.
+- `MobEffectInstance` takes the `MobEffect` itself, not a holder: `BuiltInRegistries.MOB_EFFECT.get(id)`.
+- Custom item names come from NBT rather than components; `ItemStack.getHoverName()` still works, so `item_name` needs no change.
+  The `/give` syntax in the docs is different: `/give @s minecraft:blaze_rod{display:{Name:'"Void Staff"'}}`.
+- Payloads are not `CustomPacketPayload`: write `CloudsPayload` the way `version-1.20.1/.../net/StopPayload.java` is written.
+- Forge 1.20.1 needs the mixin refmap set up as it already is for the client mixins; confirm the server mixins appear in it.
+- Example pack: `"pack_format": 15`.
+
+## Per loader
+
+- **NeoForge:** nothing beyond the version work.
+- **Forge:** nothing beyond the version work; mixins load from the same manifest entry as today. Forge patches vanilla methods more
+  than the others, so run the in-game check and not just the build.
+- **Fabric:** nothing beyond the version work; `fabric.mod.json` already lists `arceffects.mixins.json`.
+
+## Definition of done for each build
+
+1. `./gradlew build` (through the Gradle slot wrapper) passes, including `ScriptTest`.
+2. `python scripts/check_core_usage.py` passes.
+3. `python scripts/scripting_test.py <loader>-<mc>` prints `SCRIPTTEST DONE failures=0`.
+4. `python scripts/server_test.py <loader>-<mc>` still passes, so the existing API is unchanged.

@@ -37,7 +37,9 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 
 ## API
 - [x] Server API, tested on a dedicated server with a connected client: `scripts/server_test.py` (w:3)
-- [ ] JSON presets for resource packs (w:2)
+- [x] Effects and triggers as datapack JSON, /arcfx and the ArcScripts runtime API (26.3, all three loaders) (w:5)
+- [ ] Port authored effects to the other 14 builds, docs/porting-scripting.md (w:4)
+- [ ] CraftTweaker bridge where supported (w:2)
 - [ ] ModJS global with docs and tests (w:4)
 - [ ] KubeJS bridge (w:2)
 

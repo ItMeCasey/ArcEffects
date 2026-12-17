@@ -78,6 +78,12 @@ Presets made of light, fire or electricity come with a light already (`.light(0)
 with `beam(path, style)` have none unless asked for. Light and is drawn on the client: it does not change the world's light levels. Beams that can be
 held loop their sound when the effect lasts 40 ticks or more.
 
+## Effects without Java
+
+Modpack makers write effects and the things that set them off as datapack JSON: layered timelines of presets, beams, sparks,
+sounds, screen shake and gameplay actions, with `/reload` to see changes. Start with [docs/effects.md](docs/effects.md) and the
+pack in [examples/datapack](examples/datapack). Mods and script engines use the same format through `ArcScripts`. 26.3 for now.
+
 ## Clouds
 
 A generated cloud layer that replaces vanilla's: `/arcclouds fluffy` (also `overcast`, `storm`, `sunset`, `swirl`, and `off`),
