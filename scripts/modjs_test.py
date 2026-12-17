@@ -6,7 +6,7 @@ real client connected to it.
 
 The server runs headless from a copy of the project in %TEMP%, with the ModJS jar in its mods folder. The client has no ModJS; it
 runs hidden and muted, uses the items the scripts listen for, checks what arrives and saves a frame to
-%TEMP%/arceffects-modjs-frames/. Both quit by themselves. ARCEFFECTS_PORT picks another port than 8809.
+%TEMP%/arceffects-modjs-frames-<loader>-<mc>/. Both quit by themselves. ARCEFFECTS_PORT picks another port than 8809.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
 """
 import hashlib
@@ -28,10 +28,10 @@ MODJS = Path(sys.argv[2]).resolve()
 FOLDER = ROOT / NAME
 PORT = int(os.environ.get("ARCEFFECTS_PORT", "8809"))
 TOOLS = Path.home() / ".claude" / "tools"
-DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", "ArcFxModJs")
+DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", "ArcFxModJs-" + NAME)
 LOG = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
-WORK = Path(tempfile.gettempdir()) / "arceffects-modjstest"
-FRAMES = Path(tempfile.gettempdir()) / "arceffects-modjs-frames"
+WORK = Path(tempfile.gettempdir()) / f"arceffects-modjstest-{NAME}"
+FRAMES = Path(tempfile.gettempdir()) / f"arceffects-modjs-frames-{NAME}"
 
 
 def find_eula():

@@ -272,8 +272,10 @@ final class Steps {
     private static Vec3 point(ScriptRuntime.Running running, Pos pos, Vec3 scatter) {
         Entity entity = entity(running, pos);
         if (entity == null) {
+            boolean cast = running.start != null && (pos.base() == Pos.Base.SELF || pos.base() == Pos.Base.HAND);
+            Vec3 base = cast ? running.start : running.origin;
             // a hand offset is right, up, forward and means nothing without the hand
-            return pos.base() == Pos.Base.HAND ? running.origin.add(scatter) : running.origin.add(pos.x(), pos.y(), pos.z()).add(scatter);
+            return pos.base() == Pos.Base.HAND ? base.add(scatter) : base.add(pos.x(), pos.y(), pos.z()).add(scatter);
         }
         if (pos.base() == Pos.Base.HAND) {
             return entity.getEyePosition();
