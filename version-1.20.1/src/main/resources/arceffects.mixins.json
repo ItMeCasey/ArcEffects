@@ -3,6 +3,6 @@
   "refmap": "arceffects.refmap.json",
   "package": "com.itmecasey.arceffects.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["AfterLevelMixin", "ClientLevelMixin", "CloudRendererMixin", "LightmapMixin", "ParticleEngineMixin", "SkyCloudsMixin", "StormFogMixin"],
+  "client": ["AfterLevelMixin", "ClientLevelMixin", "CloudRendererMixin", "CloudOrderMixin", "LightmapMixin", "ParticleEngineMixin", "SkyCloudsMixin", "StormFogMixin"],
   "injectors": {"defaultRequire": 1}
 }

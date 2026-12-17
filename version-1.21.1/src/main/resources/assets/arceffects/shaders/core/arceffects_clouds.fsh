@@ -3,6 +3,7 @@
 uniform mat4 Settings;
 uniform vec4 Tint;
 uniform vec3 Horizon;
+uniform int Bake;
 
 in vec4 ray;
 out vec4 fragColor;
@@ -89,18 +90,28 @@ float phaseHG(float c, float g) {
     return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5));
 }
 
+// nothing here: a baked texel is cleared, a direct one is left alone
+#define EMPTY { if (Bake > 0) { fragColor = vec4(0.0); return; } discard; }
+#define RESULT(c, a) fragColor = Bake > 0 ? vec4((c) * (a), (a)) : vec4((c), (a))
+
 void main() {
-    vec3 dir = normalize(ray.xyz / ray.w);
+    vec3 dir;
+    if (Bake > 0) {
+        float azimuth = (ray.x - 0.5) * 6.28318531, rise = ray.y * ray.y * 1.57079633;
+        dir = vec3(cos(rise) * cos(azimuth), max(sin(rise), 0.0008), cos(rise) * sin(azimuth));
+    } else {
+        dir = normalize(ray.xyz / ray.w);
+    }
     float low = HEIGHT, high = HEIGHT + thickness();
     float t0, t1;
     // below the horizon a storm still closes off the sky, or a strip of fair weather shows under it
     if (storm() > 0.0 && dir.y < 0.004) {
         vec3 low_sky = vec3(0.215, 0.235, 0.245) * (0.12 + 0.88 * DAY);
-        fragColor = vec4(low_sky, storm() * 0.97);
+        RESULT(low_sky, storm() * 0.97);
         return;
     }
     if (abs(dir.y) < 1e-4) {
-        if (CAM.y < low || CAM.y > high) discard;
+        if (CAM.y < low || CAM.y > high) EMPTY
         t0 = 0.0; t1 = 4000.0;
     } else {
         float a = (low - CAM.y) / dir.y, b = (high - CAM.y) / dir.y;
@@ -108,8 +119,8 @@ void main() {
         t1 = max(a, b);
     }
     if (t1 <= t0 || t0 > 9000.0) {
-        if (storm() <= 0.0 || dir.y > 0.2) discard;
-        fragColor = vec4(vec3(0.215, 0.235, 0.245) * (0.12 + 0.88 * DAY), storm() * 0.97);
+        if (storm() <= 0.0 || dir.y > 0.2) EMPTY
+        RESULT(vec3(0.215, 0.235, 0.245) * (0.12 + 0.88 * DAY), storm() * 0.97);
         return;
     }
     t1 = min(t1, t0 + 2600.0);
@@ -134,23 +145,23 @@ void main() {
     float phase = mix(phaseHG(cosSun, 0.55), phaseHG(cosSun, -0.2), 0.3) * 12.566;
 
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    int steps = 72;
+    int steps = 52;
     float stepLen = (t1 - t0) / float(steps);
     float t = t0 + stepLen * jitter;
     float through = 1.0;
     vec3 color = vec3(0.0);
     float hitAt = -1.0;
-    for (int i = 0; i < 72; i++) {
+    for (int i = 0; i < 52; i++) {
         vec3 pos = CAM + dir * t;
         float d = density(pos, 5);
         if (d > 0.003) {
             if (hitAt < 0.0) hitAt = t;
-            float shadow = 0.0, ls = SIZE * 0.07;
+            float shadow = 0.0, ls = SIZE * 0.085;
             vec3 lp = pos;
-            for (int j = 0; j < 5; j++) {
+            for (int j = 0; j < 4; j++) {
                 lp += sun * ls;
                 shadow += density(lp, 3) * ls;
-                ls *= 1.55;
+                ls *= 1.8;
             }
             float tau = shadow * extinction;
             float lit = exp(-tau) + 0.35 * exp(-tau * 0.25);
@@ -164,7 +175,7 @@ void main() {
                 amb *= mix(1.0, mix(mix(0.35, 0.16, st), mix(1.75, 2.5, st), smoothstep(0.32, 0.66, mottle)), heavy);
             }
             vec3 s = albedo * (lightCol * lit * mix(phase, max(phase, 0.85), golden) * 0.72 * sunUp * (1.0 - 0.75 * THUNDER) + amb);
-            if (FLICKER > 0.0) {
+            if (FLICKER > 0.0 && Bake == 0) {
                 float clock = TIME / 55.0, f = fract(clock);
                 if (f < 0.2) {
                     float spot = noise(vec3(pos.xz / (SIZE * 5.0), floor(clock) * 3.7));
@@ -179,7 +190,7 @@ void main() {
         t += stepLen;
     }
     float alpha = 1.0 - through;
-    if (alpha < 0.004 && storm() <= 0.0) discard;
+    if (alpha < 0.004 && storm() <= 0.0) EMPTY
     color /= max(alpha, 1e-4);
     // thin out into the haze toward the horizon
     float far = hitAt < 0.0 ? t0 : hitAt;
@@ -201,5 +212,5 @@ void main() {
     }
     // too bright is scaled down as a whole, or the reds clip first and lit edges turn yellow
     color /= max(1.0, max(color.r, max(color.g, color.b)));
-    fragColor = vec4(color, alpha);
+    RESULT(color, alpha);
 }

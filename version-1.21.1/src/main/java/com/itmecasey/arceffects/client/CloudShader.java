@@ -2,6 +2,7 @@ package com.itmecasey.arceffects.client;
 
 import com.itmecasey.arceffects.core.Clouds;
 import com.itmecasey.arceffects.core.Colors;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -19,12 +20,71 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 /** Generated clouds as a volume, marched through by a shader over the sky. */
 public final class CloudShader {
     private static boolean tried;
-    private static ShaderInstance shader;
+    private static ShaderInstance shader, baker, viewer;
     private static VertexBuffer quad;
+
+    private static final int WIDTH = 3072, HEIGHT_PX = 768;
+    /** How long one new sky takes to make, in seconds. It is made a strip per frame, so this also spreads the cost. */
+    private static final double CYCLE = 0.9;
+
+    /** One baked sky, and where and when it was seen from. */
+    private static final class Sky {
+        TextureTarget target;
+        Vec3 from = Vec3.ZERO;
+        double drift;
+        Matrix4f settings = new Matrix4f();
+        float[] tint, horizon;
+    }
+
+    private static Sky previous, shown, making;
+    private static Clouds.Style baked;
+    private static int column;
+    private static long lastFrame;
+
+    private static Sky newSky() {
+        Sky sky = new Sky();
+        sky.target = new TextureTarget(WIDTH, HEIGHT_PX, false, Minecraft.ON_OSX);
+        GlStateManager._bindTexture(sky.target.getColorTextureId());
+        // linear, and wrapping around in azimuth
+        GlStateManager._texParameter(3553, 10241, 9729);
+        GlStateManager._texParameter(3553, 10240, 9729);
+        GlStateManager._texParameter(3553, 10242, 10497);
+        GlStateManager._texParameter(3553, 10243, 33071);
+        GlStateManager._bindTexture(0);
+        return sky;
+    }
+
+    private static void snapshot(Sky sky, Vec3 camera, double drift, Matrix4f settings, float[] tint, float[] horizon) {
+        sky.from = camera;
+        sky.drift = drift;
+        sky.settings = new Matrix4f(settings);
+        sky.tint = tint;
+        sky.horizon = horizon;
+    }
+
+    /** Renders columns [from, to) of a sky's texture, and puts back whatever was being drawn into. */
+    private static void bake(Sky sky, int from, int to) {
+        int framebuffer = GL11.glGetInteger(36006);
+        int[] viewport = new int[4];
+        GL11.glGetIntegerv(2978, viewport);
+        sky.target.bindWrite(true);
+        quad.bind();
+        RenderSystem.enableScissor(from, 0, to - from, HEIGHT_PX);
+        baker.safeGetUniform("Settings").set(sky.settings);
+        baker.safeGetUniform("Tint").set(sky.tint[0], sky.tint[1], sky.tint[2], 1F);
+        baker.safeGetUniform("Horizon").set(sky.horizon[0], sky.horizon[1], sky.horizon[2]);
+        RenderSystem.disableBlend();
+        quad.drawWithShader(new Matrix4f(), new Matrix4f(), baker);
+        VertexBuffer.unbind();
+        RenderSystem.disableScissor();
+        GlStateManager._glBindFramebuffer(36160, framebuffer);
+        GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+    }
 
     private CloudShader() {
     }
@@ -37,6 +97,13 @@ public final class CloudShader {
                 shader = SoftRenderer.load("arceffects_clouds", DefaultVertexFormat.POSITION);
             } catch (IOException | RuntimeException e) {
                 org.slf4j.LoggerFactory.getLogger("Arc Effects").error("Could not load the cloud shader, drawing clouds without it", e);
+            }
+            try {
+                baker = SoftRenderer.load("arceffects_clouds_bake", DefaultVertexFormat.POSITION);
+                viewer = SoftRenderer.load("arceffects_clouds_view", DefaultVertexFormat.POSITION);
+            } catch (IOException | RuntimeException e) {
+                baker = viewer = null;
+                org.slf4j.LoggerFactory.getLogger("Arc Effects").error("Could not load the cloud sky shaders, marching clouds every frame", e);
             }
         }
         return shader != null;
@@ -111,19 +178,69 @@ public final class CloudShader {
                 (float) Math.cos(sunAngle), (float) Math.sin(sunAngle), 0.22F, daylight,
                 rain, thunder, (float) s.flicker(), (float) ((ticks / 20 * s.speed()) % 100000));
         float gray = Math.max(rain, thunder), bright = 0.06F + 0.94F * daylight;
-        shader.safeGetUniform("Settings").set(settings);
-        shader.safeGetUniform("Tint").set((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1F);
-        shader.safeGetUniform("Horizon").set((0.70F + (0.45F - 0.70F) * gray) * bright, (0.79F + (0.48F - 0.79F) * gray) * bright,
-                (0.92F + (0.53F - 0.92F) * gray) * bright);
+        float[] tint = {(color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F};
+        float[] horizon = {(0.70F + (0.45F - 0.70F) * gray) * bright, (0.79F + (0.48F - 0.79F) * gray) * bright,
+                (0.92F + (0.53F - 0.92F) * gray) * bright};
+        double drift = ticks / 20 * s.speed();
+        // up in or above the layer there is no single sky to bake, so it is marched directly
+        boolean direct = baker == null || viewer == null || camera.y > s.height() - 6;
+        ShaderInstance program = direct ? shader : viewer;
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
+        int texture0 = RenderSystem.getShaderTexture(0), texture1 = RenderSystem.getShaderTexture(1);
+        if (direct) {
+            shader.safeGetUniform("Settings").set(settings);
+            shader.safeGetUniform("Tint").set(tint[0], tint[1], tint[2], 1F);
+            shader.safeGetUniform("Horizon").set(horizon[0], horizon[1], horizon[2]);
+        } else {
+            if (previous == null) {
+                previous = newSky();
+                shown = newSky();
+                making = newSky();
+                minecraft.getMainRenderTarget().bindWrite(true);
+            }
+            long now = System.nanoTime();
+            double dt = Math.min(0.1, (now - lastFrame) / 1e9);
+            lastFrame = now;
+            if (!s.equals(baked) || shown.from.distanceToSqr(camera) > 96 * 96) {
+                // a new style, or a long jump: make the whole sky now
+                baked = s;
+                column = 0;
+                for (Sky sky : new Sky[] {previous, shown}) {
+                    snapshot(sky, camera, drift, settings, tint, horizon);
+                    bake(sky, 0, WIDTH);
+                }
+            }
+            if (column == 0) {
+                snapshot(making, camera, drift, settings, tint, horizon);
+            }
+            int next = Math.min(WIDTH, column + Math.max(4, (int) (WIDTH * dt / CYCLE)));
+            bake(making, column, next);
+            column = next;
+            if (column >= WIDTH) {
+                Sky done = making;
+                making = previous;
+                previous = shown;
+                shown = done;
+                column = 0;
+            }
+            viewer.safeGetUniform("Settings").set(new Matrix4f(
+                    (float) (camera.x - previous.from.x - (drift - previous.drift)), (float) (camera.y - previous.from.y), (float) (camera.z - previous.from.z), column / (float) WIDTH,
+                    (float) (camera.x - shown.from.x - (drift - shown.drift)), (float) (camera.y - shown.from.y), (float) (camera.z - shown.from.z), (float) (s.height() + s.size() * 0.5 - camera.y),
+                    (float) Math.min(1, Math.max(thunder, s.flicker() * 0.95)), (float) s.flicker(), (float) (ticks % 200000), daylight,
+                    (float) (camera.x - drift), (float) s.size(), (float) camera.z, 0));
+            RenderSystem.setShaderTexture(0, previous.target.getColorTextureId());
+            RenderSystem.setShaderTexture(1, shown.target.getColorTextureId());
+        }
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         quad.bind();
-        quad.drawWithShader(viewRotation, projection, shader);
+        quad.drawWithShader(viewRotation, projection, program);
         VertexBuffer.unbind();
+        RenderSystem.setShaderTexture(0, texture0);
+        RenderSystem.setShaderTexture(1, texture1);
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();

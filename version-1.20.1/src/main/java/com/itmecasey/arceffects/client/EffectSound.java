@@ -42,7 +42,8 @@ final class EffectSound extends AbstractTickableSoundInstance {
 
     private static float volume(String name) {
         return switch (name) {
-            case "explosion", "water_explosion", "lightning_strike", "pillar" -> 3;
+            case "lightning_strike" -> 16;
+            case "explosion", "water_explosion", "pillar" -> 3;
             case "mushroom", "tornado" -> 5;
             case "candle" -> 0.35f;
             default -> 1;

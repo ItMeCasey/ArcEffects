@@ -315,6 +315,9 @@ public final class EffectManager {
         keep = Math.abs(want - keep) < 0.01 ? want : keep + (want - keep) * 0.15;
         ArcParticles.draw(canvas, partialTick);
         ArcClouds.draw(canvas, now, partialTick);
+        if (!jobs.isEmpty() || ArcParticles.any()) {
+            CloudOrder.first(camera, partialTick);
+        }
         if (shader) {
             SoftRenderer.draw(FRAME, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose()));
             return;
