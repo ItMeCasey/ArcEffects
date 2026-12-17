@@ -2,6 +2,7 @@
   "required": true,
   "package": "com.itmecasey.arceffects.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": ["script.BlockItemMixin", "script.LivingEntityMixin", "script.ProjectileMixin", "script.ServerPlayerGameModeMixin", "script.ServerPlayerMixin"],
   "client": ["AfterLevelMixin", "ClientLevelMixin", "CloudRendererMixin", "CloudOrderMixin", "LightmapMixin", "ParticleEngineMixin", "SkyCloudsMixin", "StormFogMixin"],
   "injectors": {"defaultRequire": 1}
 }
