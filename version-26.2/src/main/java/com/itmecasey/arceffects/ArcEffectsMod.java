@@ -20,7 +20,8 @@ public final class ArcEffectsMod {
 
     /** Starts the dev checks when the build has them (-PdevTools) and they were asked for. */
     public static void dev(boolean client) {
-        String name = System.getenv("ARCEFFECTS_SCRIPTTEST") != null ? (client ? "ScriptTestClient" : "ScriptTestServer")
+        String name = client && System.getenv("ARCEFFECTS_MODJSTEST") != null ? "ModJsTestClient"
+                : System.getenv("ARCEFFECTS_SCRIPTTEST") != null ? (client ? "ScriptTestClient" : "ScriptTestServer")
                 : System.getenv("ARCEFFECTS_NETTEST") != null ? (client ? "NetTestClient" : "NetTestServer")
                 : client && System.getenv("ARCEFFECTS_GALLERY") != null ? "Gallery" : null;
         if (name == null) {
@@ -36,6 +37,7 @@ public final class ArcEffectsMod {
     public static void init() {
         com.itmecasey.arceffects.server.Lasting.install();
         com.itmecasey.arceffects.server.script.ScriptRuntime.install();
+        com.itmecasey.arceffects.script.modjs.ModJsBridge.install(com.itmecasey.arceffects.server.script.ScriptBackend::new);
         BarelyCorePayloads.optionalPlayToClient(CloudsPayload.TYPE, CloudsPayload.CODEC, (payload, player) -> ArcClouds.fromServer(payload.style()));
         BarelyCorePayloads.playToClient(PlayPayload.TYPE, PlayPayload.CODEC, (payload, player) -> EffectManager.play(payload));
         BarelyCorePayloads.playToClient(StopPayload.TYPE, StopPayload.CODEC, (payload, player) -> EffectManager.stop(payload.id()));
