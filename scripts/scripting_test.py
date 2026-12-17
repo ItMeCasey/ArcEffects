@@ -6,6 +6,7 @@
 The server runs headless from a copy of the project in %TEMP%, with a datapack of test effects and triggers plus
 examples/datapack. The client runs hidden and muted, sets off each trigger, checks what arrives and saves a few frames to
 %TEMP%/arceffects-scripting-frames/. Both quit by themselves.
+ARCEFFECTS_PORT picks another port than 8838.
 Needs an eula.txt that says eula=true; set ARCEFFECTS_EULA to one, or the first one found in a sibling project is used.
 """
 import hashlib
@@ -22,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAME = sys.argv[1] if len(sys.argv) > 1 else "neoforge-26.3"
 FOLDER = ROOT / NAME
-PORT = 8838
+PORT = int(os.environ.get("ARCEFFECTS_PORT", "8838"))
 TOOLS = Path.home() / ".claude" / "tools"
 DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", "ArcFxScripting")
 LOG = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
