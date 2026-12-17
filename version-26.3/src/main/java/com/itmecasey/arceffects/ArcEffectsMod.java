@@ -1,9 +1,11 @@
 package com.itmecasey.arceffects;
 
+import com.itmecasey.arceffects.client.ArcClouds;
 import com.itmecasey.arceffects.client.EffectManager;
 import com.itmecasey.arceffects.client.ScreenFx;
 import com.itmecasey.arceffects.client.ItemFlights;
 import com.itmecasey.arceffects.net.CarryPayload;
+import com.itmecasey.arceffects.net.CloudsPayload;
 import com.itmecasey.arceffects.net.PlayPayload;
 import com.itmecasey.arceffects.net.ScreenPayload;
 import com.itmecasey.arceffects.net.StopPayload;
@@ -32,6 +34,8 @@ public final class ArcEffectsMod {
 
     public static void init() {
         com.itmecasey.arceffects.server.Lasting.install();
+        com.itmecasey.arceffects.server.script.ScriptRuntime.install();
+        BarelyCorePayloads.optionalPlayToClient(CloudsPayload.TYPE, CloudsPayload.CODEC, (payload, player) -> ArcClouds.fromServer(payload.style()));
         BarelyCorePayloads.playToClient(PlayPayload.TYPE, PlayPayload.CODEC, (payload, player) -> EffectManager.play(payload));
         BarelyCorePayloads.playToClient(StopPayload.TYPE, StopPayload.CODEC, (payload, player) -> EffectManager.stop(payload.id()));
         BarelyCorePayloads.playToClient(CarryPayload.TYPE, CarryPayload.CODEC, (payload, player) -> ItemFlights.add(payload));
