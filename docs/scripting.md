@@ -1,14 +1,47 @@
-# Arc Effects with ModJS
+# Scripting Arc Effects
 
-With [ModJS](https://github.com/ItMeCasey/ModJS) installed, your scripts get a global called `ArcEffects`. You can play
-effects, build your own, decide what sets them off, and react when they start and end. No Java and no datapack needed.
+Scripts can play effects, build new ones, decide what sets them off and react when they start and end. No Java and no datapack
+needed. Three script engines get the same global, `ArcEffects`, with the same calls: [ModJS](#modjs), [KubeJS](#kubejs) and
+[CraftTweaker](#crafttweaker). All three are optional: Arc Effects works the same without them. Effects and triggers as plain
+datapack files need none of them: see [effects.md](effects.md).
 
-Available on Minecraft 26.3 (NeoForge, Forge and Fabric). ModJS is optional: Arc Effects works the same without it.
+## What works where
 
-Put the examples on this page in a file in `modjs/server_scripts/`, for example `modjs/server_scripts/effects.js`, then run
+| Minecraft | Loader | Datapacks | ModJS | KubeJS | CraftTweaker |
+|---|---|---|---|---|---|
+| 26.4 | NeoForge | yes | yes (1) | | |
+| 26.4 | Forge | yes | yes (1) | | |
+| 26.4 | Fabric | yes | yes (1) | | |
+| 26.3 | NeoForge | yes | yes | | |
+| 26.3 | Forge | yes | yes | | |
+| 26.3 | Fabric | yes | yes (1) | | |
+| 26.2 | NeoForge | yes | yes | | |
+| 26.2 | Forge | yes | yes | | |
+| 26.2 | Fabric | yes | yes (1) | | |
+| 26.1.2 | NeoForge | yes | yes | KubeJS 8 (beta) | |
+| 26.1.2 | Forge | yes | yes | | |
+| 26.1.2 | Fabric | yes | yes (1) | | |
+| 1.21.1 | NeoForge | yes | yes | KubeJS 7 (2101.7.2) | yes |
+| 1.21.1 | Forge | yes | yes | | |
+| 1.21.1 | Fabric | yes | yes (1) | | yes |
+| 1.20.1 | Forge | yes | yes | KubeJS 6 (2001.6.5) | yes |
+| 1.20.1 | Fabric | yes | yes (1) | KubeJS 6 (2001.6.5) | yes |
+
+An empty cell means Arc Effects has no support for that engine on that build, in most cases because the engine does not exist there.
+
+(1) ModJS for Fabric and for 26.4 is newer than ModJS's other builds. These need a ModJS release that includes your loader and
+Minecraft version. On 26.4 NeoForge, ModJS needs NeoForge 26.4.0.34-beta or newer, and on 1.20.1 Fabric it needs Fabric Loader 0.16.9
+or newer; Arc Effects by itself runs on older ones.
+
+## ModJS
+
+With [ModJS](https://github.com/ItMeCasey/ModJS) installed, your ModJS scripts get the `ArcEffects` global. Players do not need ModJS,
+except on 1.20.1 Forge, where a game without ModJS cannot join a server that has it.
+
+Put the examples in this section in a file in `modjs/server_scripts/`, for example `modjs/server_scripts/effects.js`, then run
 `/reload` (or `/modjs reload`). Edit, `/reload`, try again.
 
-## Play an effect
+### Play an effect
 
 A magic stick: right-click with it and whatever you look at explodes.
 
@@ -45,7 +78,7 @@ BlockEvents.rightClicked('minecraft:bell', event => {
 });
 ```
 
-## Say where
+### Say where
 
 | Method | What it means |
 |---|---|
@@ -61,7 +94,7 @@ BlockEvents.rightClicked('minecraft:bell', event => {
 Anywhere a place goes, you can pass a player, any entity, a player's name (`'Steve'`), a block position (`event.pos`), three
 numbers, `[x, y, z]` or `{x: 1, y: 64, z: 1}`.
 
-## Say what
+### Say what
 
 `ArcEffects.play(...)` takes one of three things:
 
@@ -70,7 +103,7 @@ numbers, `[x, y, z]` or `{x: 1, y: 64, z: 1}`.
 - **The id of an effect** you defined, or that a datapack did: `'mypack:boom'`.
 - **The effect itself**, written out: `{ layers: [ ... ] }`.
 
-## Change the look for one play
+### Change the look for one play
 
 Add any of these before `.start()`:
 
@@ -86,7 +119,7 @@ Add any of these before `.start()`:
 | `.life(100)` | How long it lasts, in ticks (20 ticks are a second). 0 is until it is stopped | 0 to 72000 |
 | `.light(8)` | How far it lights up the blocks around it | 0 to 16 |
 
-## Make your own effect
+### Make your own effect
 
 `ArcEffects.define(id, effect)` takes exactly what an effect JSON file contains, written as a JavaScript object. Everything in
 [effects.md](effects.md#effects) works: presets, beams, parts, sounds, screen shake, damage, fire, knockback, potions, timing
@@ -118,7 +151,7 @@ for (var name in gems) {
 }
 ```
 
-## Make something set it off
+### Make something set it off
 
 `ArcEffects.trigger(id, trigger)` takes what a trigger JSON file contains. You do not need an event handler for these:
 
@@ -154,7 +187,7 @@ ArcEffects.trigger('mypack:throne', {
 });
 ```
 
-## Stop an effect
+### Stop an effect
 
 `.start()` gives you the play back. Some effects (`dome`, `vortex`, `portal`, `tornado`, anything with `life: 0`) last until
 you stop them.
@@ -172,7 +205,7 @@ ItemEvents.rightClicked('minecraft:heart_of_the_sea', event => {
 });
 ```
 
-## React when an effect starts or ends
+### React when an effect starts or ends
 
 ```js
 ArcEffects.on('end', 'mypack:void_strike', event => {
@@ -186,7 +219,7 @@ ArcEffects.on('start', event => {
 });
 ```
 
-## Screens and clouds
+### Screens and clouds
 
 ```js
 PlayerEvents.loggedIn(event => {
@@ -196,7 +229,7 @@ PlayerEvents.loggedIn(event => {
 });
 ```
 
-## Everything on the global
+### Everything on the global
 
 | Call | Does | Gives back |
 |---|---|---|
@@ -223,7 +256,7 @@ PlayerEvents.loggedIn(event => {
 The event a function gets from `ArcEffects.on` has `effect`, `handle`, `player` (or `null`), `entity`, `target`, `x`, `y`, `z`,
 `dimension` and, for `end`, `reason`: `'finished'` or `'stopped'`.
 
-## Which folder
+### Which folder
 
 | Folder | `ArcEffects` | Use it for |
 |---|---|---|
@@ -233,7 +266,7 @@ The event a function gets from `ArcEffects.on` has `effect`, `handle`, `player` 
 
 A server script's definition wins over a startup script's and over a datapack file with the same id.
 
-## When something is wrong
+### When something is wrong
 
 A mistake never stops the game, and never stops the rest of your script. It is written to the log and to `/modjs errors`, with
 the file and line:
@@ -246,29 +279,21 @@ ArcEffects.play('lazer'): there is no preset called 'lazer'. The presets are ...
 
 The same message is only logged once per reload, so a mistake inside a tick event does not flood the log.
 
-## Good to know
+### Good to know
 
-- Effects live on the server. Players need Arc Effects; they do not need ModJS or your scripts.
+- Effects live on the server. Players need Arc Effects; they do not need your scripts.
 - Damage, fire, knockback, healing and potions can be switched off by the server owner with `allowGameplayActions = false` in
   `arceffects-scripting.toml`, and `break_blocks` is off until they set `allowBlockBreaking = true`.
 - Operators can try any effect with `/arcfx play <id>` and see what is loaded with `/arcfx list`.
 
-# Arc Effects with KubeJS
+## KubeJS
 
 With [KubeJS](https://kubejs.com) installed, your KubeJS scripts get the same `ArcEffects` global: the same methods, the same
-effects and triggers, the same messages when something is wrong. Everything above applies; this section is what is different, and
-examples you can paste as they are. KubeJS is optional: Arc Effects works the same without it.
+effects and triggers, the same messages when something is wrong. Everything in the ModJS section applies; this section is what is
+different, and examples you can paste as they are. KubeJS is supported on 1.20.1 (Forge and Fabric), 1.21.1 (NeoForge) and 26.1.2
+(NeoForge).
 
-| Minecraft | Loader | KubeJS |
-|---|---|---|
-| 1.20.1 | Forge | KubeJS 6 (2001.6.5) |
-| 1.20.1 | Fabric | KubeJS 6 (2001.6.5) |
-| 1.21.1 | NeoForge | KubeJS 7 (2101.7.2) |
-| 26.1.2 | NeoForge | KubeJS 8 (beta) |
-
-KubeJS does not exist for the other builds. Use ModJS or a datapack there.
-
-## What is different
+### What is different
 
 | | ModJS | KubeJS |
 |---|---|---|
@@ -283,7 +308,7 @@ listened to before it runs them again, so nothing is there twice.
 
 Use `let` for your variables. The KubeJS for 1.20.1 has trouble with `const` inside braces.
 
-## Examples
+### Examples
 
 Put any of these in `kubejs/server_scripts/effects.js` and run `/reload`.
 
@@ -365,7 +390,7 @@ PlayerEvents.loggedIn(event => {
 })
 ```
 
-## Good to know
+### Good to know
 
 - Effects live on the server. Scripts in `server_scripts` only have to be there; players need Arc Effects (and KubeJS, because KubeJS
   itself is needed on both sides).
@@ -375,7 +400,7 @@ PlayerEvents.loggedIn(event => {
 ## CraftTweaker
 
 With [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker) installed, ZenScript gets the same calls as the
-ModJS global above, under the same names. CraftTweaker is optional: Arc Effects works the same without it.
+ModJS global, under the same names. CraftTweaker is optional: Arc Effects works the same without it.
 
 Available where CraftTweaker is: 1.21.1 on NeoForge and Fabric, and 1.20.1 on Forge and Fabric. There is no CraftTweaker for
 Forge 1.21.1 or for the 26.x versions.

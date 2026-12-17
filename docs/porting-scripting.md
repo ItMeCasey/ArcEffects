@@ -1,6 +1,7 @@
-# Porting authored effects to the other builds
+# Porting authored effects to another build
 
-Authored effects (docs/effects.md) were built on 26.3. This is what each other build needs to get them. There are 17 builds: three
+Authored effects (docs/effects.md) and the ModJS global were built on 26.3 and are on all 17 builds now. This is what a build needs
+to get them, kept for the next Minecraft version or loader. There are 17 builds: three
 loaders each on 26.4, 26.3, 26.2, 26.1.2, plus NeoForge, Forge and Fabric 1.21.1, and Forge and Fabric 1.20.1.
 
 ## What is already shared, and needs nothing
@@ -43,7 +44,7 @@ Closest to 26.3; expect a straight copy.
   `ServerPlayer.die`, `Projectile.onHit`.
 - 26.4 refuses to send word arguments of commands to clients (see the comment in `NetTestServer`). `/arcfx` uses
   `IdentifierArgument` and `Vec3Argument` only; confirm a client can still join and tab-complete it.
-- `examples/datapack/pack.mcmeta` has `max_format` 999, so the example pack loads as is.
+- `examples/datapack/pack.mcmeta` declares 15 to 999, so the example pack loads as is.
 
 ### 26.2 and 26.1.2 (NeoForge, Forge, Fabric; `version-26.2/`, `version-26.1.2/`)
 
@@ -54,7 +55,7 @@ Same Java and mostly the same names.
   `SoundEvent.createVariableRangeEvent`, `level.playSound` overloads.
 - Check in `Triggers`: `Level.getRandom`, `LevelChunkSection.maybeHas`, `ResourceKey.identifier()`.
 - Check in `ArcFxCommand`: `Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)`.
-- Raise `min_format` in a copy of the example pack's `pack.mcmeta` (or lower it) to that version's data pack format.
+- The example pack's `pack.mcmeta` declares 15 to 999 and loads as is.
 
 ### 1.21.1 (NeoForge, Forge, Fabric; `version-1.21.1/` sources)
 
@@ -69,7 +70,7 @@ Same Java and mostly the same names.
   `RegistryLookup` whose `get(key)` still gives a holder.
 - `InteractionResult` is the old enum; `consumesAction()` exists.
 - Entity ignite is `igniteForTicks`; `Screenshot` and GUI accessors in the dev test client differ.
-- Example pack: `"pack_format": 48` instead of `min_format` / `max_format`.
+- The example pack's `pack.mcmeta` loads as is (`pack_format` 15 with `supported_formats` 15 to 999).
 - Effect folders stay `data/<ns>/arceffects/effects` and `.../triggers`.
 
 ### 1.20.1 (Forge, Fabric; `version-1.20.1/`, Java 17)
@@ -84,7 +85,7 @@ Everything listed for 1.21.1, and:
   The `/give` syntax in the docs is different: `/give @s minecraft:blaze_rod{display:{Name:'"Void Staff"'}}`.
 - Payloads are not `CustomPacketPayload`: write `CloudsPayload` the way `version-1.20.1/.../net/StopPayload.java` is written.
 - Forge 1.20.1 needs the mixin refmap set up as it already is for the client mixins; confirm the server mixins appear in it.
-- Example pack: `"pack_format": 15`.
+- The example pack's `pack.mcmeta` loads as is (`pack_format` 15).
 
 ## Per loader
 

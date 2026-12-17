@@ -4,20 +4,32 @@ Arc Effects reads effects and triggers from datapacks. An **effect** says what h
 screen shake, damage. A **trigger** says when it happens: an item is used, a mob dies, a player walks into a room. Both are
 JSON files, and `/reload` applies your changes while the game is running.
 
-Available on Minecraft 26.3 (NeoForge, Forge and Fabric). The other versions follow; see [porting-scripting.md](porting-scripting.md).
+Available on every Minecraft version and loader Arc Effects has: 1.20.1 to 26.4, on NeoForge, Forge and Fabric.
 
-Using ModJS? Everything here can also be done from a script, without a datapack: see [scripting.md](scripting.md).
+Using ModJS, KubeJS or CraftTweaker? Everything here can also be done from a script, without a datapack: see [scripting.md](scripting.md).
 
 ## Your first effect
 
 1. Make a datapack folder in your world: `saves/<world>/datapacks/mypack/` (on a server, `world/datapacks/mypack/`).
-2. Give it a `pack.mcmeta`:
+2. Give it a `pack.mcmeta`. This one works as it is on every version from 1.20.1 to 26.4:
 
    ```json
    {
-     "pack": {"description": "My effects", "min_format": 121, "max_format": 999}
+     "pack": {"description": "My effects", "pack_format": 15, "supported_formats": [15, 999], "min_format": 15, "max_format": 999}
    }
    ```
+
+   Each version reads the fields it knows: 1.20.1 reads `pack_format`, 1.21.1 reads `supported_formats`, and 26.x reads `min_format`
+   and `max_format` (and wants the other two present, because the range starts before them). If your pack is for one version only,
+   you can give just that version's number instead:
+
+   | Minecraft | `pack` fields |
+   |---|---|
+   | 1.20.1 | `"pack_format": 15` |
+   | 1.21.1 | `"pack_format": 48` |
+   | 26.1.2 | `"min_format": 101, "max_format": 101` |
+   | 26.2 | `"min_format": 107, "max_format": 107` |
+   | 26.3 and 26.4 | `"min_format": 121, "max_format": 999` |
 
 3. Create `data/mypack/arceffects/effects/green_boom.json` inside it:
 
@@ -275,7 +287,8 @@ Damage and deaths caused by an effect do not set off `hit_entity` or `kill` trig
 
 - `item`, `block` and `entity` take an id (`minecraft:blaze_rod`) or a tag with a `#` in front (`#minecraft:swords`).
 - `item_name` is the item's name exactly as it appears in game, so an item renamed in an anvil or given with
-  `/give @s minecraft:blaze_rod[custom_name="Void Staff"]` can be your magic item.
+  `/give @s minecraft:blaze_rod[custom_name="Void Staff"]` can be your magic item (on 1.20.1 the command is
+  `/give @s minecraft:blaze_rod{display:{Name:'"Void Staff"'}}`).
 - `sneaking` is `true` or `false`.
 - `dimension` is an id such as `minecraft:the_nether`.
 

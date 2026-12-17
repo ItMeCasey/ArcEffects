@@ -7,7 +7,8 @@
 implementation 'com.itmecasey:arceffects:26.3-neoforge-2026.12.2'
 ```
 
-A Minecraft library mod for beams, lightning, fire, water, shockwaves and other effects. NeoForge 26.3, requires Barely Core.
+A Minecraft library mod for beams, lightning, fire, water, shockwaves and other effects. NeoForge, Forge and Fabric on 26.4, 26.3,
+26.2, 26.1.2 and 1.21.1, and Forge and Fabric on 1.20.1. Requires Barely Core.
 
 ```java
 // on the server; everyone who can see it gets it
@@ -82,7 +83,9 @@ held loop their sound when the effect lasts 40 ticks or more.
 
 Modpack makers write effects and the things that set them off as datapack JSON: layered timelines of presets, beams, sparks,
 sounds, screen shake and gameplay actions, with `/reload` to see changes. Start with [docs/effects.md](docs/effects.md) and the
-pack in [examples/datapack](examples/datapack). Mods and script engines use the same format through `ArcScripts`. 26.3 for now.
+pack in [examples/datapack](examples/datapack), which works as it is on every supported version. With ModJS, KubeJS or CraftTweaker
+installed the same things can be done from a script: [docs/scripting.md](docs/scripting.md) says which works where. Mods and script
+engines use the same format through `ArcScripts`.
 
 ## Clouds
 
