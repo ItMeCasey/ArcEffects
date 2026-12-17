@@ -92,7 +92,7 @@ float phaseHG(float c, float g) {
 
 // nothing here: a baked texel is cleared, a direct one is left alone
 #define EMPTY { if (Bake > 0) { fragColor = vec4(0.0); return; } discard; }
-#define RESULT(c, a) fragColor = Bake > 0 ? vec4((c) * (a), (a)) : vec4((c), (a))
+#define RESULT(c, a) fragColor = Bake > 0 ? vec4((c) * (a), (a)) : vec4((c), (a) * Tint.w)
 
 void main() {
     vec3 dir;
@@ -139,7 +139,7 @@ void main() {
     ambientLow = mix(ambientLow, vec3(0.022, 0.026, 0.036) * (0.15 + 0.85 * DAY), st);
     float heavy = max(st, smoothstep(0.55, 0.75, COVERAGE));
     vec3 albedo = Tint.rgb;
-    float extinction = mix(0.055, 0.11, max(RAIN, THUNDER)) * Tint.a;
+    float extinction = mix(0.055, 0.11, max(RAIN, THUNDER));
 
     float cosSun = dot(dir, sun);
     float phase = mix(phaseHG(cosSun, 0.55), phaseHG(cosSun, -0.2), 0.3) * 12.566;

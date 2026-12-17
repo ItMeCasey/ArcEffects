@@ -1,0 +1,1 @@
+com.itmecasey.arceffects.compat.kubejs.ArcEffectsKubeJSPlugin

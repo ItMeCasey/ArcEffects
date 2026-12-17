@@ -13,6 +13,9 @@
     "client": ["com.itmecasey.arceffects.fabric.FabricArcEffectsClient"]
   },
   "mixins": ["arceffects.mixins.json", "arceffects-fabric.mixins.json"],
+  "suggests": {
+    "modjs": "*"
+  },
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",

@@ -21,6 +21,8 @@ sourceSets {
     }
     test {
         java.srcDir '../common/src/test/java'
+        // the ModJS bridge tests run scripts in real Rhino, so only builds with that test dependency compile them
+        java.srcDir '../common/src/testModjs/java'
     }
 }
 
@@ -52,6 +54,7 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.mozilla:rhino:1.7.15"
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -74,6 +77,8 @@ processResources {
 // The dev checks live in src/dev and only build with -PdevTools, so release jars never contain them.
 if (project.hasProperty('devTools')) {
     sourceSets.main.java.srcDir '../version-26.3/src/dev/java'
+    // the frame timer, the gallery and the comparison are written against NeoForge
+    sourceSets.main.java.exclude '**/dev/Bench.java', '**/dev/Gallery.java', '**/dev/Compare.java'
 }
 
 

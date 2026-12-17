@@ -1,0 +1,6 @@
+{
+  "on": "weather_change",
+  "match": {"weather": "thunder"},
+  "play": "example:storm_break",
+  "cooldown": 600
+}

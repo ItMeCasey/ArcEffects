@@ -463,7 +463,7 @@ public final class EffectManager {
             return;
         }
         ItemFlights.submit(poseStack, collector, camera, partialTick);
-        if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.enabled()) {
+        if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.showing()) {
             return;
         }
         reset(now);

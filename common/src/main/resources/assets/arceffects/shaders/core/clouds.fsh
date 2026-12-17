@@ -94,7 +94,7 @@ float phaseHG(float c, float g) {
 #define RESULT(c, a) fragColor = vec4((c) * (a), (a))
 #else
 #define EMPTY discard;
-#define RESULT(c, a) fragColor = vec4((c), (a))
+#define RESULT(c, a) fragColor = vec4((c), (a) * ColorModulator.w)
 #endif
 
 void main() {
@@ -141,7 +141,7 @@ void main() {
     ambientLow = mix(ambientLow, vec3(0.022, 0.026, 0.036) * (0.15 + 0.85 * DAY), st);
     float heavy = max(st, smoothstep(0.55, 0.75, COVERAGE));
     vec3 albedo = ColorModulator.rgb;
-    float extinction = mix(0.055, 0.11, max(RAIN, THUNDER)) * ColorModulator.a;
+    float extinction = mix(0.055, 0.11, max(RAIN, THUNDER));
 
     float cosSun = dot(dir, sun);
     float phase = mix(phaseHG(cosSun, 0.55), phaseHG(cosSun, -0.2), 0.3) * 12.566;

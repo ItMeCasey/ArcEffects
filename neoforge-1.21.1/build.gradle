@@ -23,6 +23,8 @@ sourceSets {
     }
     test {
         java.srcDir '../common/src/test/java'
+        // the ModJS bridge tests run scripts in real Rhino, so only builds with that test dependency compile them
+        java.srcDir '../common/src/testModjs/java'
     }
 }
 
@@ -80,6 +82,7 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.mozilla:rhino:1.7.15"
 }
 
 tasks.withType(Test).configureEach {
@@ -107,4 +110,35 @@ repositories {
 }
 dependencies {
     implementation 'com.itmecasey:barelycore:1.21.1-neoforge-2026.12.3'
+}
+
+// KubeJS, optional. The bridge is compiled against it; only scripts/kubejs_test.py (-PkubejsTest) runs with it.
+sourceSets.main.java.srcDir '../common/src/kubejs7/java'
+sourceSets.main.resources.srcDir '../common/src/kubejs7/resources'
+repositories {
+    maven { name = 'CurseMaven'; url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+dependencies {
+    def kubejs = ['curse.maven:kubejs-238086:9396059', 'curse.maven:rhino-416294:8218748']
+    kubejs.each { compileOnly it }
+    if (project.hasProperty('kubejsTest')) {
+        kubejs.each { runtimeOnly it }
+    }
+}
+
+// CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
+// scripts/crafttweaker_test.py.
+sourceSets.main.java.srcDir '../common/src/crafttweaker/java'
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'com.blamejared.crafttweaker' }
+    }
+}
+dependencies {
+    compileOnly('com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:21.0.38') { transitive = false }
+    if (project.hasProperty('craftTweaker')) {
+        runtimeOnly('com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1:21.0.38') { transitive = false }
+    }
 }

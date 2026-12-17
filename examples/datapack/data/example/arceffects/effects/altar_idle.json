@@ -1,0 +1,7 @@
+{
+  "layers": [
+    {"type": "orb", "color": "#40ffc0", "radius": 0.55, "life": 80, "from": {"at": "origin", "offset": [0, 1.4, 0]}},
+    {"type": "ring", "grow": false, "color": "#40ffc0", "radius": 1.6, "width": 0.7, "life": 80, "from": {"at": "origin", "offset": [0, 0.5, 0]}},
+    {"type": "ring", "at": 20, "color": "#a0ffe0", "radius": 3, "width": 0.7, "life": 50, "from": {"at": "origin", "offset": [0, 0.5, 0]}}
+  ]
+}

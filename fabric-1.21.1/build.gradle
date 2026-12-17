@@ -22,6 +22,8 @@ sourceSets {
     }
     test {
         java.srcDir '../common/src/test/java'
+        // the ModJS bridge tests run scripts in real Rhino, so only builds with that test dependency compile them
+        java.srcDir '../common/src/testModjs/java'
     }
 }
 
@@ -61,6 +63,7 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+    testImplementation "org.mozilla:rhino:1.7.15"
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -114,4 +117,24 @@ dependencies {
 // Loom's run tasks use the JDK Gradle itself runs on; this Minecraft needs Java 21.
 tasks.withType(JavaExec).configureEach {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+// CraftTweaker support (ZenScript), optional: compiled against, never required. -PcraftTweaker also loads it in dev runs, for
+// scripts/crafttweaker_test.py.
+sourceSets.main.java.srcDir '../common/src/crafttweaker/java'
+repositories {
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'com.blamejared.crafttweaker' }
+    }
+}
+dependencies {
+    modCompileOnly('com.blamejared.crafttweaker:CraftTweaker-fabric-1.21.1:21.0.38') { transitive = false }
+    if (project.hasProperty('craftTweaker')) {
+        // nested in CraftTweaker's jar, which Loom does not unpack for dev runs
+        localRuntime 'org.reflections:reflections:0.10.2'
+        localRuntime 'org.javassist:javassist:3.29.0-GA'
+        modLocalRuntime('com.blamejared.crafttweaker:CraftTweaker-fabric-1.21.1:21.0.38') { transitive = false }
+    }
 }

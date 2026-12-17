@@ -32,3 +32,10 @@ versionRange = "[2026.12.3,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# ModJS runs its startup scripts while it is constructed, so the ArcEffects script global has to be registered first
+[[dependencies.${mod_id}]]
+modId = "modjs"
+mandatory = false
+versionRange = "[2026.12.1,)"
+ordering = "BEFORE"
+side = "BOTH"

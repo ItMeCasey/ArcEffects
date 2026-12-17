@@ -1,0 +1,5 @@
+{
+  "on": "weather_change",
+  "match": {"weather": "clear"},
+  "play": "example:storm_clear"
+}

@@ -83,6 +83,11 @@ public final class Lasting {
         return true;
     }
 
+    /** Whether an effect with this id is still lasting. */
+    public static boolean has(UUID id) {
+        return ENTRIES.containsKey(id);
+    }
+
     private static void end(Entry entry) {
         StopPayload stop = new StopPayload(entry.play.id());
         entry.shown.forEach(player -> BarelyCorePayloads.sendToPlayer(player, stop));

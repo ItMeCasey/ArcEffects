@@ -1,6 +1,7 @@
 package com.itmecasey.arceffects.client;
 
 import com.itmecasey.arceffects.core.Canvas;
+import com.itmecasey.arceffects.core.CloudFade;
 import com.itmecasey.arceffects.core.Clouds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -10,28 +11,94 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * {@code /arcclouds <style>}. They darken by themselves when it rains and again in a thunderstorm.
  */
 public final class ArcClouds {
-    private static Clouds.Style style;
-    private static long nanos, frames;
+    private static final CloudFade FADE = new CloudFade();
+    private static long nanos, frames, fadedAt;
+    private static ClientLevel world;
+    /** Ticks left in which a style from the server is how the world already looks, not a change to ease into. */
+    private static int arriving;
+    private static boolean serverPicked;
+
+    /** A style the server asked for by name, or "off". */
+    public static void fromServer(String name) {
+        Clouds.Style value = Clouds.PRESETS.get(name);
+        if (arriving > 0 || Minecraft.getInstance().level != world) {
+            FADE.snap(value);
+        } else {
+            change(value);
+        }
+        serverPicked = value != null;
+    }
+
+    private static void change(Clouds.Style value) {
+        if (Minecraft.getInstance().level == null) {
+            FADE.snap(value);
+            return;
+        }
+        if (!FADE.fading()) {
+            fadedAt = System.nanoTime();
+        }
+        FADE.set(value);
+    }
+
+    /** Clouds a server turned on do not follow the player out of it. */
+    static void tick(Minecraft minecraft) {
+        if (minecraft.level != world) {
+            world = minecraft.level;
+            arriving = 40;
+            if (serverPicked && world == null) {
+                serverPicked = false;
+                FADE.snap(null);
+            } else {
+                FADE.snap(FADE.target());
+            }
+        } else if (arriving > 0 && minecraft.player != null) {
+            arriving--;
+        }
+    }
 
     private ArcClouds() {
     }
 
+    /** The style to draw right now, part way between two while they change, or null with nothing to draw. */
     static Clouds.Style style() {
-        return style;
+        if (FADE.fading()) {
+            long now = System.nanoTime();
+            if (!Minecraft.getInstance().isPaused()) {
+                FADE.advance(Math.min(0.1, (now - fadedAt) / 1e9));
+            }
+            fadedAt = now;
+        }
+        return FADE.current();
     }
 
+    static CloudFade fade() {
+        return FADE;
+    }
+
+    /** How much of the generated clouds is there, 0 to 1: in between while they ease in or out. */
+    public static float amount() {
+        style();
+        return (float) FADE.amount();
+    }
+
+    /** Whether generated clouds are what was asked for. They may still be easing in or out. */
     public static boolean enabled() {
-        return style != null;
+        return FADE.target() != null;
+    }
+
+    /** Whether any generated clouds are on screen, including ones on their way out. */
+    static boolean showing() {
+        return style() != null;
     }
 
     /** Draws clouds in this style instead of vanilla's. Start from one of {@link Clouds#PRESETS} or build your own. */
     public static void set(Clouds.Style value) {
-        style = value;
+        change(value);
     }
 
     /** Gives the sky back to vanilla. */
     public static void off() {
-        style = null;
+        change(null);
     }
 
     /** Average milliseconds spent building the clouds per frame since the last call, for measuring. */
@@ -42,7 +109,7 @@ public final class ArcClouds {
     }
 
     static void draw(Canvas canvas, ClientLevel level, float partialTick) {
-        Clouds.Style now = style;
+        Clouds.Style now = style();
         if (CloudShader.enabled() || now == null || !level.dimensionType().hasSkyLight()) {
             return;
         }
@@ -50,7 +117,9 @@ public final class ArcClouds {
         double daylight = Math.max(0, Math.min(1, 0.5 + 1.6 * Math.sin(day * 2 * Math.PI)));
         double range = Math.min(560, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 1.6);
         long began = System.nanoTime();
-        Clouds.draw(canvas, now, level.getGameTime() + partialTick, level.getRainLevel(partialTick), level.getThunderLevel(partialTick), daylight, range);
+        double ticks = level.getGameTime() + partialTick;
+        FADE.follow(ticks, canvas.camera().x(), canvas.camera().z());
+        Clouds.draw(canvas, now, ticks, FADE.time(ticks), FADE.drift(ticks), FADE.amount(), level.getRainLevel(partialTick), level.getThunderLevel(partialTick), daylight, range);
         nanos += System.nanoTime() - began;
         frames++;
     }

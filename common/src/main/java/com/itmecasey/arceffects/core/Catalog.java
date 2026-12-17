@@ -54,6 +54,8 @@ public final class Catalog {
         PRESETS.put("torch", Flames.preset("torch", 0.5f));
         PRESETS.put("campfire", Flames.preset("campfire", 1.25f));
         PRESETS.put("bonfire", Flames.preset("bonfire", 2.5f));
+        // parts for authored effects: effects like any other, but not presets
+        Parts.register(EFFECTS);
     }
 
     static {

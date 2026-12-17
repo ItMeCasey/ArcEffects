@@ -1,0 +1,8 @@
+{
+  "on": "item_use",
+  "match": {"item": "minecraft:blaze_rod", "item_name": "Void Staff"},
+  "play": "example:void_strike",
+  "at": "look",
+  "range": 48,
+  "cooldown": 30
+}
