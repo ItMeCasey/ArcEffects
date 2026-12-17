@@ -74,6 +74,8 @@ processResources {
 // The dev checks live in src/dev and only build with -PdevTools, so release jars never contain them.
 if (project.hasProperty('devTools')) {
     sourceSets.main.java.srcDir '../version-26.3/src/dev/java'
+    // the frame timer, the gallery and the comparison are written against NeoForge
+    sourceSets.main.java.exclude '**/dev/Bench.java', '**/dev/Gallery.java', '**/dev/Compare.java'
 }
 
 

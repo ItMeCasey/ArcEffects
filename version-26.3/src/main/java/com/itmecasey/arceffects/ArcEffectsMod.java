@@ -20,7 +20,8 @@ public final class ArcEffectsMod {
 
     /** Starts the dev checks when the build has them (-PdevTools) and they were asked for. */
     public static void dev(boolean client) {
-        String name = System.getenv("ARCEFFECTS_NETTEST") != null ? (client ? "NetTestClient" : "NetTestServer")
+        String name = System.getenv("ARCEFFECTS_SCRIPTTEST") != null ? (client ? "ScriptTestClient" : "ScriptTestServer")
+                : System.getenv("ARCEFFECTS_NETTEST") != null ? (client ? "NetTestClient" : "NetTestServer")
                 : client && System.getenv("ARCEFFECTS_GALLERY") != null ? "Gallery" : null;
         if (name == null) {
             return;
