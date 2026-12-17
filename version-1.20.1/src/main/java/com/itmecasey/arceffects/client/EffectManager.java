@@ -61,6 +61,102 @@ public final class EffectManager {
     private static final int BUDGET = 400_000;
     private static double detail = 1;
 
+    static final int THREADS = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+    private static final java.util.concurrent.ExecutorService WORKERS = java.util.concurrent.Executors.newFixedThreadPool(THREADS, task -> {
+        Thread thread = new Thread(task, "Arc Effects builder");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final List<Canvas> PARTS = new ArrayList<>();
+    /** The canvases that make up this frame, in drawing order. */
+    private static final List<Canvas> FRAME = new ArrayList<>();
+    /** Whether this frame is drawn with Arc Effects' own shader. */
+    private static boolean shader;
+
+    /** How much puff coverage a frame may have before puffs start being thinned out. */
+    private static final double SMOKE_BUDGET = 18;
+    private static double keep = 1;
+    private static int stride = 1;
+    /** Puffs and stroke segments a frame may ask for before they start being thinned out. */
+    private static final int PUFF_BUDGET = 5500, SEGMENT_BUDGET = 52_000;
+
+    /** How many effects may light up the blocks around them at once. Past this their pools of light overlap anyway. */
+    private static final int MAX_LIT = 8;
+    /** The effects casting light this frame, and how many effects' worth each one casts. */
+    private static final java.util.Map<Active, Double> LIT = new java.util.IdentityHashMap<>();
+
+    private static void one(Canvas canvas, ClientLevel now, long tick, Active active, Ctx ctx) {
+        canvas.nextEffect();
+        Catalog.draw(canvas, ctx);
+        Double share = LIT.get(active);
+        if (share != null) {
+            active.glow.draw(canvas, now, ctx, tick, share);
+        }
+    }
+
+    /** Effects do not depend on each other, so they are built side by side and joined back in order. */
+    private static void build(Canvas canvas, ClientLevel now, long tick, List<Active> jobs, List<Ctx> contexts) {
+        int n = jobs.size();
+        if (n < 4 || THREADS < 2) {
+            for (int i = 0; i < n; i++) {
+                one(canvas, now, tick, jobs.get(i), contexts.get(i));
+            }
+            return;
+        }
+        int parts = Math.min(n, THREADS * 3);
+        while (PARTS.size() < parts) {
+            PARTS.add(new Canvas(V.ZERO));
+        }
+        List<java.util.concurrent.Callable<Object>> tasks = new ArrayList<>();
+        for (int p = 0; p < parts; p++) {
+            Canvas part = PARTS.get(p);
+            int from = p * n / parts, to = (p + 1) * n / parts;
+            part.reset(canvas.camera());
+            look(part);
+            part.soft(shader);
+            part.keep(keep);
+            part.stride(stride);
+            tasks.add(java.util.concurrent.Executors.callable(() -> {
+                for (int i = from; i < to; i++) {
+                    one(part, now, tick, jobs.get(i), contexts.get(i));
+                }
+            }));
+        }
+        await(tasks);
+        for (int p = 0; p < parts; p++) {
+            if (shader) {
+                FRAME.add(PARTS.get(p));
+            } else {
+                canvas.append(PARTS.get(p));
+            }
+        }
+    }
+
+    private static void await(List<java.util.concurrent.Callable<Object>> tasks) {
+        try {
+            for (var done : WORKERS.invokeAll(tasks)) {
+                done.get();
+            }
+        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
+            throw new IllegalStateException("Arc Effects could not build its effects", e);
+        }
+    }
+
+    static void inParallel(int count, java.util.function.IntConsumer work) {
+        if (THREADS < 2 || count < 2) {
+            for (int i = 0; i < count; i++) {
+                work.accept(i);
+            }
+            return;
+        }
+        List<java.util.concurrent.Callable<Object>> tasks = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int index = i;
+            tasks.add(java.util.concurrent.Executors.callable(() -> work.accept(index)));
+        }
+        await(tasks);
+    }
+
     private static void budget(Canvas canvas) {
         int used = canvas.glow.vertices() + canvas.shade.vertices() + canvas.sky.vertices();
         // eased, so detail settles instead of flipping between two levels
@@ -153,8 +249,12 @@ public final class EffectManager {
         Canvas canvas = CANVAS;
         canvas.reset(v(camera));
         look(canvas);
+        shader = SoftRenderer.ready();
         canvas.detail(detail);
+        canvas.soft(shader);
         Ctx.World world = (from, to) -> clip(now, from, to);
+        List<Active> jobs = new ArrayList<>();
+        List<Ctx> contexts = new ArrayList<>();
         for (Iterator<Active> it = ACTIVE.iterator(); it.hasNext();) {
             Active active = it.next();
             int life = active.play.spec().life();
@@ -175,14 +275,49 @@ public final class EffectManager {
             Anchor first = active.play.anchors().get(0);
             // beams that leave an entity strike the same way on every client
             long seed = first.kind() == Anchor.Kind.HAND ? first.entity() * 341873L : active.play.id().getLeastSignificantBits();
-            Ctx ctx = new Ctx(active.play.spec(), points, age, left, seed, world, tick + partialTick);
-            Catalog.draw(canvas, ctx);
-            if (active.play.spec().light() > 0) {
-                active.glow.draw(canvas, now, ctx, tick);
+            jobs.add(active);
+            contexts.add(new Ctx(active.play.spec(), points, age, left, seed, world, tick + partialTick));
+        }
+        FRAME.clear();
+        LIT.clear();
+        // past the limit, each kind of light is cast by a few effects spread evenly through it, each as bright as those it stands for
+        java.util.Map<String, List<Active>> lights = new java.util.LinkedHashMap<>();
+        int lit = 0;
+        for (Active job : jobs) {
+            var spec = job.play.spec();
+            if (spec.light() > 0) {
+                lights.computeIfAbsent(spec.effect() + '/' + spec.style() + '/' + spec.color() + '/' + spec.light(), key -> new ArrayList<>()).add(job);
+                lit++;
             }
         }
+        for (List<Active> alike : lights.values()) {
+            int n = alike.size();
+            int casting = lit <= MAX_LIT ? n : Math.max(1, Math.min(n, MAX_LIT * n / lit));
+            for (int i = 0; i < casting; i++) {
+                int from = i * n / casting, to = (i + 1) * n / casting;
+                LIT.put(alike.get((from + to) / 2), (double) (to - from));
+            }
+        }
+        canvas.keep(keep);
+        canvas.stride(stride);
+        build(canvas, now, tick, jobs, contexts);
+        FRAME.add(canvas);
+        double smoke = 0;
+        int puffs = 0, segments = 0;
+        for (Canvas c : FRAME) {
+            smoke += c.smoke();
+            puffs += c.puffCount();
+            segments += c.segments();
+        }
+        stride = Math.min(4, 1 + segments / SEGMENT_BUDGET);
+        double want = Math.max(0.12, Math.min(1, Math.min(SMOKE_BUDGET / Math.max(1e-9, smoke), PUFF_BUDGET / Math.max(1.0, puffs))));
+        keep = Math.abs(want - keep) < 0.01 ? want : keep + (want - keep) * 0.15;
         ArcParticles.draw(canvas, partialTick);
         ArcClouds.draw(canvas, now, partialTick);
+        if (shader) {
+            SoftRenderer.draw(FRAME, new org.joml.Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(poseStack.last().pose()));
+            return;
+        }
         budget(canvas);
         canvas.shade.sort();
         canvas.sky.sort();
