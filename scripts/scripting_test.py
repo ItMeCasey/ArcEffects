@@ -1,7 +1,9 @@
 """Checks authored effects in game: a real dedicated server with a test datapack, and a real client connected to it.
 
     python scripts/scripting_test.py                # neoforge-26.3
-    python scripts/scripting_test.py fabric-26.3
+    python scripts/scripting_test.py fabric-26.2    # any <loader>-<mc> module
+
+ARCEFFECTS_PORT picks the server port (8838 by default), so runs in different checkouts can go at the same time.
 
 The server runs headless from a copy of the project in %TEMP%, with a datapack of test effects and triggers plus
 examples/datapack. The client runs hidden and muted, sets off each trigger, checks what arrives and saves a few frames to
@@ -22,12 +24,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NAME = sys.argv[1] if len(sys.argv) > 1 else "neoforge-26.3"
 FOLDER = ROOT / NAME
-PORT = 8838
+PORT = int(os.environ.get("ARCEFFECTS_PORT", "8838"))
+MC = NAME.split("-", 1)[1]
+# the lowest data pack format the test packs declare, where it is below 26.3's
+MIN_FORMAT = {"26.1.2": 101, "26.2": 107}.get(MC, 121)
 TOOLS = Path.home() / ".claude" / "tools"
-DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", "ArcFxScripting")
+DESKTOP = os.environ.get("ARCEFFECTS_DESKTOP", f"ArcFxScripting-{NAME}")
 LOG = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
-WORK = Path(tempfile.gettempdir()) / "arceffects-scriptingtest"
-FRAMES = Path(tempfile.gettempdir()) / "arceffects-scripting-frames"
+WORK = Path(tempfile.gettempdir()) / f"arceffects-scriptingtest-{NAME}"
+FRAMES = Path(tempfile.gettempdir()) / "arceffects-scripting-frames" / NAME
 
 
 def find_eula():
@@ -82,7 +87,7 @@ def write_pack(folder):
     # one bad file: the world has to load anyway, with one log line that says what is wrong with it
     (folder / "data" / "test" / "arceffects" / "effects" / "broken.json").write_text(
         json.dumps({"layers": [{"preset": "laser"}, {"preset": "dome", "radius": -4}]}))
-    (folder / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "test", "min_format": 121, "max_format": 999}}))
+    (folder / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "test", "min_format": MIN_FORMAT, "max_format": 999}}))
 
 
 eula = find_eula()
@@ -98,6 +103,10 @@ shutil.copy(eula, run / "eula.txt")
     "function-permission-level=4\nop-permission-level=4\nenforce-secure-profile=false\n")
 write_pack(run / "world" / "datapacks" / "arcfxtest")
 shutil.copytree(ROOT / "examples" / "datapack", run / "world" / "datapacks" / "arcfxexamples")
+examples_meta = run / "world" / "datapacks" / "arcfxexamples" / "pack.mcmeta"
+meta = json.loads(examples_meta.read_text())
+meta["pack"]["min_format"] = MIN_FORMAT
+examples_meta.write_text(json.dumps(meta, indent=2))
 # the dev client is called Dev; it needs to be an operator
 digest = bytearray(hashlib.md5(b"OfflinePlayer:Dev").digest())
 digest[6] = digest[6] & 0x0F | 0x30
@@ -130,7 +139,7 @@ def launcher(*args):
 result, text, launched = 1, "", False
 screens = FOLDER / "run" / "screenshots"
 try:
-    deadline = time.time() + 900
+    deadline = time.time() + 2400
     while time.time() < deadline:
         time.sleep(3)
         if "SCRIPTTEST server ready" in served():
