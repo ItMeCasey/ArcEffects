@@ -343,6 +343,11 @@ public final class EffectManager {
         }
     }
 
+    /** Whether effects are waiting to be drawn with the level this frame. */
+    public static boolean waitingToDraw() {
+        return inLevel;
+    }
+
     public static void drawInLevel(com.mojang.renderpearl.api.commands.RenderPass pass) {
         if (inLevel) {
             inLevel = false;

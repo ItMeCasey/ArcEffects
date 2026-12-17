@@ -17,9 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(SkyRenderer.class)
 public class SkyCloudsMixin {
+    // prepare runs before the sky's pass is opened, which is where the sky texture can be baked. At the head: it has several returns.
+    @Inject(method = "prepare", at = @At("HEAD"))
+    private void arceffects$bake(SkyRenderState state, CallbackInfo info) {
+        var camera = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
+        CloudShader.prepare(camera.viewRotationMatrix, camera.pos);
+    }
+
     @Inject(method = "render", at = @At("TAIL"))
     private void arceffects$clouds(SkyRenderState state, RenderPass pass, Vector4f fogColor, CallbackInfo info) {
-        var camera = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
-        CloudShader.draw(pass, camera.viewRotationMatrix, camera.pos);
+        CloudShader.draw(pass);
     }
 }

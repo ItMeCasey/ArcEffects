@@ -46,7 +46,7 @@ public final class RenderTypes {
                 .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
                 .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/soft_" + name))
                 .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
-                .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/soft_vk"))
                 .withVertexBinding(0, DefaultVertexFormat.ENTITY)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withColorTargetState(color)
