@@ -61,6 +61,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] 2026.12.1 uploaded to CurseForge as Beta, 17 files (w:2)
 - [x] 2026.12.2 uploaded to CurseForge as Beta, 17 files (w:2)
 - [~] ModJS, KubeJS and CraftTweaker support: done and checked on scripting-final, not merged to main or released (w:3)
+- [~] Fix the multi-second freeze whenever a screen flash plays: fixed on fix-strike-freeze for all 17 builds, measured in game on NeoForge 26.3, not merged or released (w:2)
 - [ ] Wiki (w:2)
 
 ## Shader renderer (branch fps-fixes, not released)
