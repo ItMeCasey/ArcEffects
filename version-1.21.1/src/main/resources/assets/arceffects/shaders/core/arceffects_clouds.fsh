@@ -97,8 +97,8 @@ float phaseHG(float c, float g) {
 void main() {
     vec3 dir;
     if (Bake > 0) {
-        float azimuth = (ray.x - 0.5) * 6.28318531, rise = ray.y * ray.y * 1.57079633;
-        dir = vec3(cos(rise) * cos(azimuth), max(sin(rise), 0.0008), cos(rise) * sin(azimuth));
+        float azimuth = (ray.x - 0.5) * 6.28318531, v = ray.y * 2.0 - 1.0, rise = sign(v) * v * v * 1.57079633;
+        dir = vec3(cos(rise) * cos(azimuth), sin(rise), cos(rise) * sin(azimuth));
     } else {
         dir = normalize(ray.xyz / ray.w);
     }

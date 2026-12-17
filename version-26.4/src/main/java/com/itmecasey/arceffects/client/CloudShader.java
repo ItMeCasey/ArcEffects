@@ -73,7 +73,7 @@ public final class CloudShader {
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
             .build();
-    private static final int WIDTH = 3072, HEIGHT_PX = 768;
+    private static final int WIDTH = 3072, HEIGHT_PX = 1536;
     /** How long one new sky takes to make, in seconds. It is made a strip per frame, so this also spreads the cost. */
     private static final double CYCLE = 0.9;
 
@@ -211,7 +211,7 @@ public final class CloudShader {
         double drift = ticks / 20 * s.speed();
         double thick = s.size() * 0.5;
         // up in or above the layer there is no single sky to bake, so it is marched directly
-        direct = camera.y > s.height() - 6;
+        direct = (camera.y > s.height() - 6 && camera.y < s.height() + s.size() * (1.15 + 0.55 * Math.max(0, s.coverage() - 0.4)) * (1 + 0.62 * Math.min(1, s.flicker())));
         Matrix4f uniforms;
         if (direct) {
             uniforms = settings;
@@ -225,7 +225,7 @@ public final class CloudShader {
             long now = System.nanoTime();
             double dt = Math.min(0.1, (now - lastFrame) / 1e9);
             lastFrame = now;
-            if (!s.equals(baked) || shown.from.distanceToSqr(camera) > 96 * 96) {
+            if (!s.equals(baked) || shown.from.distanceToSqr(camera) > 96 * 96 || (shown.from.y > s.height()) != (camera.y > s.height())) {
                 // a new style, or a long jump: make the whole sky now
                 baked = s;
                 column = 0;
