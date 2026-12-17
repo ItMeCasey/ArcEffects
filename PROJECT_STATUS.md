@@ -66,4 +66,4 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [ ] Play test: effects and clouds in motion, above the clouds, in terrain (w:2)
 - [ ] Merge to main and release (w:2)
 - [ ] Fix volumetric cloud cost: about 14 fps with any generated clouds on (w:4)
-- [ ] Fix pillar: clouds show through it (w:2)
+- [ ] Fix pillar and dome: clouds show through them (w:2)
