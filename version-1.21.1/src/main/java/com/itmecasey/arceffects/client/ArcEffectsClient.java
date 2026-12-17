@@ -19,6 +19,7 @@ public final class ArcEffectsClient {
     /** For the loaders' client entry points. */
     public static void init() {
         com.itmecasey.barelycore.api.client.BarelyCoreClient.tick(ArcParticles::tick);
+        com.itmecasey.barelycore.api.client.BarelyCoreClient.tick(ArcClouds::tick);
     }
 
     /** The client commands, as two-word names and what they do, for a loader to register its own way. */

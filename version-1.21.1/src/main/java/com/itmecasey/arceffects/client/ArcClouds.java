@@ -13,6 +13,22 @@ public final class ArcClouds {
     private static Clouds.Style style;
     private static long nanos, frames;
 
+    private static boolean serverPicked;
+
+    /** A style the server asked for by name, or "off". */
+    public static void fromServer(String name) {
+        style = com.itmecasey.arceffects.core.Clouds.PRESETS.get(name);
+        serverPicked = style != null;
+    }
+
+    /** Clouds a server turned on do not follow the player out of it. */
+    static void tick(Minecraft minecraft) {
+        if (serverPicked && minecraft.level == null) {
+            serverPicked = false;
+            style = null;
+        }
+    }
+
     private ArcClouds() {
     }
 
