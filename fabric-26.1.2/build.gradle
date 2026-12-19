@@ -97,5 +97,4 @@ repositories {
 }
 dependencies {
     implementation 'com.itmecasey:barelycore:26.1.2-fabric-2026.12.3'
-    include 'com.itmecasey:barelycore:26.1.2-fabric-2026.12.3'
 }

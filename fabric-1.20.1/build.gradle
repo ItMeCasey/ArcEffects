@@ -107,7 +107,6 @@ repositories {
 }
 dependencies {
     modImplementation 'com.itmecasey:barelycore:1.20.1-fabric-2026.12.3'
-    include 'com.itmecasey:barelycore:1.20.1-fabric-2026.12.3'
 }
 
 dependencies {
