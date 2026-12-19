@@ -30,3 +30,5 @@ gallery frames (`python scripts/gallery.py`) have been looked at, at night and i
 7. A beam visibly starts at its source and visibly lands: both ends get a glow unless switched off.
 8. Nothing pops in or out: everything has a fade-in and a fade-out.
 9. No depth write. Blocks hide effects; effects do not cut notches in each other.
+10. Frame budget: 300 fps minimum with 20 of the same effect on screen. Measured with `python scripts/gallery.py bench night`.
+    An effect that misses this is not done, however good it looks.

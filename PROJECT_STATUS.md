@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-17
+Updated: 2026-12-19
 Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.3 released with authored effects, ModJS on all 17 builds, KubeJS on 4 and CraftTweaker on 4.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
@@ -53,7 +53,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 
 ## Release
 - [ ] Branding and CurseForge listing (w:2)
-- [ ] Wiki with Compatibility and Scripting pages (w:2)
+- [x] Wiki with Compatibility and Scripting pages (w:2)
 - [ ] First CurseForge beta (w:1)
 
 ## Release
@@ -64,7 +64,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] 2026.12.3 on GitHub, CurseForge as Beta (17 files) and our Maven (w:2)
 - [x] ModJS, KubeJS and CraftTweaker support, released in 2026.12.3 (w:3)
 - [x] Fix the multi-second freeze whenever a screen flash plays, released in 2026.12.3 (w:2)
-- [ ] Wiki (w:2)
+- [x] Wiki (w:2)
 
 ## Shader renderer
 - [x] Shader effects and volumetric clouds on all 17 builds, checked in game (w:5)
