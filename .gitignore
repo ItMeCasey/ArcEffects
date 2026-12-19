@@ -18,3 +18,28 @@ sound-review/choices_round1.json
 art/compare/
 
 art/compare-driller/
+
+# Build, IDE, and runtime outputs
+runs/
+dist/
+bin/
+*.launch
+*.pyc
+*.log
+
+# Agent worktrees, scratchpads, temp scripts, and review artifacts
+.claude/
+worktrees/
+local-maven/
+devlibs/
+scratch/
+scratchpad/
+tmp/
+temp/
+*.tmp
+*.bak
+*_tmp.py
+*_scratch.py
+docs/frames/
+frames/
+sound-review/
