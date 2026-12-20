@@ -56,7 +56,7 @@ public final class ArcParticles {
     /** Takes over a particle vanilla is about to create. Returns false to let vanilla have it. */
     public static boolean take(ParticleOptions options, double x, double y, double z, double xd, double yd, double zd) {
         if (suppressVanillaFire) {
-            Identifier fireId = BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
+            ResourceLocation fireId = BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
             if (fireId != null && fireId.getNamespace().equals("minecraft")) {
                 switch (fireId.getPath()) {
                     case "flame", "soul_fire_flame", "smoke", "campfire_cosy_smoke", "campfire_signal_smoke" -> {
