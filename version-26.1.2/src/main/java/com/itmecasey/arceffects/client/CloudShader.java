@@ -114,6 +114,57 @@ public final class CloudShader {
         }
     }
     private static boolean enabled;
+    private static boolean starsEnabled = true;
+    private static boolean hideVanillaStars = true;
+    private static float starDensity = 1.0F;
+    private static float starSize = 1.0F;
+    private static int starColorA = 0xC7DBFF;
+    private static int starColorB = 0xFFF2D1;
+
+    public static void setStarsEnabled(boolean on) {
+        starsEnabled = on;
+    }
+
+    public static boolean starsEnabled() {
+        return starsEnabled;
+    }
+
+    public static void setHideVanillaStars(boolean hide) {
+        hideVanillaStars = hide;
+    }
+
+    public static boolean shouldHideVanillaStars() {
+        return enabled && starsEnabled && hideVanillaStars && ArcClouds.showing();
+    }
+
+    public static void setStarDensity(float density) {
+        starDensity = Math.max(0.0F, Math.min(10.0F, density));
+    }
+
+    public static float starDensity() {
+        return starDensity;
+    }
+
+    public static void setStarSize(float size) {
+        starSize = Math.max(0.2F, Math.min(4.0F, size));
+    }
+
+    public static float starSize() {
+        return starSize;
+    }
+
+    public static void setStarColors(int colorA, int colorB) {
+        starColorA = colorA & 0xFFFFFF;
+        starColorB = colorB & 0xFFFFFF;
+    }
+
+    public static int starColorA() {
+        return starColorA;
+    }
+
+    public static int starColorB() {
+        return starColorB;
+    }
 
     /** Called by a loader that draws the sky pass for these. Until then, clouds are the older geometry. */
     public static void enable() {
@@ -241,6 +292,7 @@ public final class CloudShader {
                     (float) (camera.x - shown.from.x - (drift - shown.drift)), (float) (camera.y - shown.from.y), (float) (camera.z - shown.from.z), (float) (s.height() + thick - camera.y),
                     (float) Math.min(1, Math.max(thunder, s.flicker() * 0.95)), (float) s.flicker(), (float) (ticks % 200000), daylight,
                     (float) (camera.x - drift), (float) s.size(), (float) camera.z, opacity);
+            tint.set(starsEnabled ? starDensity : 0.0F, starSize, (float) starColorA, (float) starColorB);
         }
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(viewRotation), tint, horizon, uniforms);
         try (var pass = device.createCommandEncoder().createRenderPass(() -> "Arc Effects clouds",
