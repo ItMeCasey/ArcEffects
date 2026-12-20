@@ -1,6 +1,7 @@
 package com.itmecasey.arceffects.mixin;
 
 import com.itmecasey.arceffects.client.ArcParticles;
+import com.itmecasey.arceffects.client.Glow;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,5 +18,10 @@ public abstract class ClientLevelMixin {
         if (ArcParticles.takeBreak((ClientLevel) (Object) this, pos, state)) {
             info.cancel();
         }
+    }
+
+    @Inject(method = "setBlocksDirty", at = @At("TAIL"))
+    private void arceffects$glowDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo info) {
+        Glow.invalidate();
     }
 }

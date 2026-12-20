@@ -55,7 +55,8 @@ public final class Clouds {
             "overcast", new Style(140, 0.78, 64, 0xD9DEE5, 0x767F8C, 0x3C414C, 2.2, 0.6, 0),
             "storm", new Style(135, 0.72, 70, 0x596070, 0x454B58, 0x2B2F39, 4.5, 2.2, 1),
             "sunset", new Style(150, 0.42, 52, 0xFFB08A, 0xA0788C, 0x54424F, 1.4, 0.5, 0),
-            "swirl", new Style(145, 0.5, 58, 0xF2F4FF, 0x8089A0, 0x3E4354, 2.0, 3.5, 0));
+            "swirl", new Style(145, 0.5, 58, 0xF2F4FF, 0x8089A0, 0x3E4354, 2.0, 3.5, 0),
+            "wispy", new Style(195, 0.24, 82, 0xF7FAFF, 0x9BA6B8, 0x525A6B, 1.2, 1.1, 0));
 
     /**
      * @param ticks world time in ticks, with the partial tick

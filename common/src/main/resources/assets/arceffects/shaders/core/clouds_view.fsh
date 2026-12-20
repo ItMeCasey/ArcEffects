@@ -41,7 +41,33 @@ void main() {
     float slope = abs(dir.y) < 0.02 ? (dir.y < 0.0 ? -0.02 : 0.02) : dir.y;
     vec3 at = dir * max(TextureMat[1].w / slope, 1.0);
     vec4 c = mix(sky(Sampler0, at + TextureMat[0].xyz), sky(Sampler1, at + TextureMat[1].xyz), TextureMat[0].w);
-    if (c.a < 0.003) discard;
+    float night = smoothstep(0.45, 0.08, day) * (1.0 - storm * 0.85) * smoothstep(0.02, 0.22, dir.y);
+    float starAlpha = 0.0;
+    vec3 starColor = vec3(0.0);
+    if (night > 0.005 && c.a < 0.92) {
+        vec3 sc = dir * 180.0;
+        vec3 cell = floor(sc);
+        vec3 f = fract(sc) - 0.5;
+        float h = hash(cell);
+        if (h > 0.965) {
+            vec3 offset = vec3(hash(cell + vec3(1.3, 0.0, 0.0)), hash(cell + vec3(0.0, 2.7, 0.0)), hash(cell + vec3(0.0, 0.0, 4.1))) - 0.5;
+            float dist = length(f - offset * 0.55);
+            float core = smoothstep(0.18, 0.02, dist);
+            if (core > 0.0) {
+                float speed = 0.04 + 0.09 * fract(h * 13.7);
+                float phase = h * 62.8318;
+                float twinkle = 0.55 + 0.45 * sin(time * speed + phase);
+                float tint = fract(h * 7.3);
+                starColor = mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.95, 0.82), tint);
+                starAlpha = core * twinkle * night * (1.0 - c.a) * 0.85 * TextureMat[3].w;
+            }
+        }
+    }
+    if (c.a < 0.003) {
+        if (starAlpha < 0.003) discard;
+        fragColor = vec4(starColor, starAlpha);
+        return;
+    }
     vec3 color = c.rgb / c.a;
     if (flicker > 0.0) {
         float clock = time / 55.0, f = fract(clock);
@@ -52,5 +78,8 @@ void main() {
             color += vec3(0.75, 0.8, 1.0) * clamp((spot - 0.58) * 5.0 * flicker, 0.0, 1.5) * pow(1.0 - f / 0.2, 2.0) * 0.55 * smoothstep(0.02, 0.2, abs(dir.y));
         }
     }
-    fragColor = vec4(min(color, vec3(1.0)), c.a * TextureMat[3].w);
+    float cloudA = c.a * TextureMat[3].w;
+    float outA = max(cloudA, starAlpha);
+    vec3 outColor = mix(starColor, min(color, vec3(1.0)), clamp(cloudA / max(outA, 0.0001), 0.0, 1.0));
+    fragColor = vec4(outColor, outA);
 }

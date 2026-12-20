@@ -147,20 +147,26 @@ void main() {
     float phase = mix(phaseHG(cosSun, 0.55), phaseHG(cosSun, -0.2), 0.3) * 12.566;
 
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    int steps = 52;
+#ifdef BAKE
+    const int steps = 52;
+    const int shadowSteps = 4;
+#else
+    const int steps = 24;
+    const int shadowSteps = 3;
+#endif
     float stepLen = (t1 - t0) / float(steps);
     float t = t0 + stepLen * jitter;
     float through = 1.0;
     vec3 color = vec3(0.0);
     float hitAt = -1.0;
-    for (int i = 0; i < 52; i++) {
+    for (int i = 0; i < steps; i++) {
         vec3 pos = CAM + dir * t;
         float d = density(pos, 5);
         if (d > 0.003) {
             if (hitAt < 0.0) hitAt = t;
             float shadow = 0.0, ls = SIZE * 0.085;
             vec3 lp = pos;
-            for (int j = 0; j < 4; j++) {
+            for (int j = 0; j < shadowSteps; j++) {
                 lp += sun * ls;
                 shadow += density(lp, 3) * ls;
                 ls *= 1.8;

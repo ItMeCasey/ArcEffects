@@ -66,6 +66,19 @@ public final class EffectManager {
     private static boolean shadersAvailable;
     private static boolean shader;
 
+    static boolean hasFlameNear(double x, double y, double z, double maxDistSq) {
+        for (int i = 0, n = ACTIVE.size(); i < n; i++) {
+            Active a = ACTIVE.get(i);
+            if (!"flame".equals(a.play.spec().effect()) || a.last.length == 0 || a.last[0] == null) {
+                continue;
+            }
+            if (a.last[0].distanceToSqr(x, y, z) <= maxDistSq) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void useShaders() {
         shadersAvailable = true;
     }

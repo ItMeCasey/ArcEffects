@@ -14,13 +14,20 @@ import net.minecraft.core.Direction;
  * additive quad in the light's color, brighter the closer it is and the more it faces the light. It changes nothing about
  * the world's real light levels. Which faces and how much is worked out once and kept until the light moves.
  */
-final class Glow {
+public final class Glow {
     private record Lit(V[] corners, double[] alpha) {
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger WORLD_VERSION = new java.util.concurrent.atomic.AtomicInteger();
+
+    public static void invalidate() {
+        WORLD_VERSION.incrementAndGet();
     }
 
     private final List<Lit> faces = new ArrayList<>();
     private long builtAt = Long.MIN_VALUE;
     private long builtKey;
+    private int builtVersion = -1;
 
     void draw(Canvas g, ClientLevel level, Ctx c, long tick, double share) {
         double power = strength(c) * share;
@@ -32,8 +39,10 @@ final class Glow {
         for (V s : sources) {
             key = key * 31 + BlockPos.containing(s.x() * 2, s.y() * 2, s.z() * 2).asLong();
         }
-        if (key != builtKey || tick - builtAt > 20 || tick < builtAt) {
+        int version = WORLD_VERSION.get();
+        if (key != builtKey || version != builtVersion || tick - builtAt > 20 || tick < builtAt) {
             builtKey = key;
+            builtVersion = version;
             builtAt = tick;
             build(level, sources, Math.min(16, c.spec().light()));
         }

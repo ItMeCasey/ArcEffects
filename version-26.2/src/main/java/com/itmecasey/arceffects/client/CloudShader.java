@@ -215,7 +215,7 @@ public final class CloudShader {
             long now = System.nanoTime();
             double dt = Math.min(0.1, (now - lastFrame) / 1e9);
             lastFrame = now;
-            if (baked != ArcClouds.fade().generation() || shown.from.distanceToSqr(camera) > 96 * 96 || (shown.from.y > s.height()) != (camera.y > s.height())) {
+            if (baked != ArcClouds.fade().generation() || shown.from.distanceToSqr(camera) > 96 * 96) {
                 // a new style, or a long jump: make the whole sky now
                 baked = ArcClouds.fade().generation();
                 column = 0;

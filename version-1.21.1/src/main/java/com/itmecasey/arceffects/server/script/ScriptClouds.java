@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 public final class ScriptClouds {
     /** The style everybody gets, including players who join later, or null if the server has not picked one. */
     private static String everyone;
+    private static double everyoneHeight = Double.NaN;
 
     private ScriptClouds() {
     }
@@ -22,21 +23,31 @@ public final class ScriptClouds {
     }
 
     public static void send(ServerPlayer player, String style) {
-        BarelyCorePayloads.sendToPlayer(player, new CloudsPayload(check(style)));
+        send(player, style, Double.NaN);
+    }
+
+    public static void send(ServerPlayer player, String style, double height) {
+        BarelyCorePayloads.sendToPlayer(player, new CloudsPayload(check(style), height));
     }
 
     public static void all(MinecraftServer server, String style) {
+        all(server, style, Double.NaN);
+    }
+
+    public static void all(MinecraftServer server, String style, double height) {
         everyone = check(style).equals("off") ? null : style;
-        BarelyCorePayloads.sendToAll(server, new CloudsPayload(style));
+        everyoneHeight = everyone == null ? Double.NaN : height;
+        BarelyCorePayloads.sendToAll(server, new CloudsPayload(style, height));
     }
 
     static void joined(ServerPlayer player) {
         if (everyone != null) {
-            send(player, everyone);
+            send(player, everyone, everyoneHeight);
         }
     }
 
     static void reset() {
         everyone = null;
+        everyoneHeight = Double.NaN;
     }
 }

@@ -17,10 +17,30 @@ public final class ArcClouds {
     /** Ticks left in which a style from the server is how the world already looks, not a change to ease into. */
     private static int arriving;
     private static boolean serverPicked;
+    private static Double heightOverride;
+
+    /** Overrides the altitude (Y-level) of generated clouds, or null to use each style's default. */
+    public static void setHeight(Double height) {
+        heightOverride = height;
+    }
+
+    public static Double heightOverride() {
+        return heightOverride;
+    }
 
     /** A style the server asked for by name, or "off". */
     public static void fromServer(String name) {
+        fromServer(name, Double.NaN);
+    }
+
+    /** A style the server asked for by name, or "off", with an optional altitude override (NaN for default). */
+    public static void fromServer(String name, double height) {
         Clouds.Style value = Clouds.PRESETS.get(name);
+        if (value != null && !Double.isNaN(height)) {
+            value = value.height(height);
+        } else if (value != null && heightOverride != null) {
+            value = value.height(heightOverride);
+        }
         if (arriving > 0 || Minecraft.getInstance().level != world) {
             FADE.snap(value);
         } else {
@@ -68,7 +88,11 @@ public final class ArcClouds {
             }
             fadedAt = now;
         }
-        return FADE.current();
+        Clouds.Style current = FADE.current();
+        if (current != null && heightOverride != null) {
+            return current.height(heightOverride);
+        }
+        return current;
     }
 
     static CloudFade fade() {
