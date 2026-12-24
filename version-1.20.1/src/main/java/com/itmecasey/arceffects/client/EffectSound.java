@@ -1,12 +1,12 @@
 package com.itmecasey.arceffects.client;
 
+import com.itmecasey.arceffects.ResourceIds;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -37,7 +37,7 @@ final class EffectSound extends AbstractTickableSoundInstance {
     }
 
     private static SoundEvent event(String name) {
-        return SoundEvent.createVariableRangeEvent(new ResourceLocation("arceffects", name));
+        return SoundEvent.createVariableRangeEvent(ResourceIds.of("arceffects", name));
     }
 
     private static float volume(String name) {

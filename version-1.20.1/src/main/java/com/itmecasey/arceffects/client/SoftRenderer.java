@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.client;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.arceffects.core.Canvas;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -14,7 +15,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import org.joml.Matrix4f;
@@ -50,7 +50,7 @@ public final class SoftRenderer {
     static ShaderInstance load(String name, VertexFormat format) throws IOException {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         ResourceProvider ours = location -> resources.getResource(location.getPath().startsWith("shaders/core/arceffects_")
-                ? new ResourceLocation("arceffects", location.getPath()) : location);
+                ? ResourceIds.of("arceffects", location.getPath()) : location);
         return new ShaderInstance(ours, name, format);
     }
 

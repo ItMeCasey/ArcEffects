@@ -1,16 +1,16 @@
 package com.itmecasey.arceffects.net;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.arceffects.api.Anchor;
 import java.util.List;
 import com.itmecasey.barelycore.api.network.BarelyCorePayload;
 import com.itmecasey.barelycore.api.network.PayloadCodec;
 import com.itmecasey.barelycore.api.network.PayloadType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /** Items to show riding a stream from one anchor back to another. */
 public record CarryPayload(Anchor from, Anchor to, List<ItemStack> items, int ticks) implements BarelyCorePayload {
-    public static final PayloadType<CarryPayload> TYPE = new PayloadType<>(new ResourceLocation("arceffects", "carry"));
+    public static final PayloadType<CarryPayload> TYPE = new PayloadType<>(ResourceIds.of("arceffects", "carry"));
     public static final PayloadCodec<CarryPayload> CODEC = PayloadCodec.of((buf, p) -> {
         p.from.write(buf);
         p.to.write(buf);

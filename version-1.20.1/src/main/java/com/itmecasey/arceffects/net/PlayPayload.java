@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.net;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.arceffects.api.Anchor;
 import com.itmecasey.arceffects.core.Spec;
 import com.itmecasey.arceffects.core.Tune;
@@ -9,11 +10,10 @@ import java.util.UUID;
 import com.itmecasey.barelycore.api.network.BarelyCorePayload;
 import com.itmecasey.barelycore.api.network.PayloadCodec;
 import com.itmecasey.barelycore.api.network.PayloadType;
-import net.minecraft.resources.ResourceLocation;
 
 public record PlayPayload(UUID id, Spec spec, List<Anchor> anchors) implements BarelyCorePayload {
     private static final int MAX_ANCHORS = 64;
-    public static final PayloadType<PlayPayload> TYPE = new PayloadType<>(new ResourceLocation("arceffects", "play"));
+    public static final PayloadType<PlayPayload> TYPE = new PayloadType<>(ResourceIds.of("arceffects", "play"));
     public static final PayloadCodec<PlayPayload> CODEC = PayloadCodec.of((buf, p) -> {
         buf.writeUUID(p.id);
         Spec s = p.spec;

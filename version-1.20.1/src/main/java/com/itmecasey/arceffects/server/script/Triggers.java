@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.server.script;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.arceffects.script.EffectDef;
 import com.itmecasey.arceffects.script.TriggerDef;
 import com.itmecasey.arceffects.script.TriggerDef.On;
@@ -17,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -189,18 +189,18 @@ public final class Triggers {
         if (stack.isEmpty()) {
             return false;
         }
-        return want.startsWith("#") ? stack.is(TagKey.create(Registries.ITEM, new ResourceLocation(want.substring(1))))
+        return want.startsWith("#") ? stack.is(TagKey.create(Registries.ITEM, ResourceIds.of(want.substring(1))))
                 : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(want);
     }
 
     private static boolean isBlock(BlockState state, String want) {
-        return want.startsWith("#") ? state.is(TagKey.create(Registries.BLOCK, new ResourceLocation(want.substring(1))))
+        return want.startsWith("#") ? state.is(TagKey.create(Registries.BLOCK, ResourceIds.of(want.substring(1))))
                 : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(want);
     }
 
     private static boolean isEntity(Entity entity, String want) {
         return want.startsWith("#")
-                ? BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(entity.getType()).is(TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(want.substring(1))))
+                ? BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(entity.getType()).is(TagKey.create(Registries.ENTITY_TYPE, ResourceIds.of(want.substring(1))))
                 : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals(want);
     }
 

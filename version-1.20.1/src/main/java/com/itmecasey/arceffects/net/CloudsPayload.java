@@ -1,9 +1,9 @@
 package com.itmecasey.arceffects.net;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.barelycore.api.network.BarelyCorePayload;
 import com.itmecasey.barelycore.api.network.PayloadCodec;
 import com.itmecasey.barelycore.api.network.PayloadType;
-import net.minecraft.resources.ResourceLocation;
 
 /** Which generated clouds a client should show: one of the style names, or "off", plus an optional altitude override (NaN for default). */
 public record CloudsPayload(String style, double height) implements BarelyCorePayload {
@@ -11,7 +11,7 @@ public record CloudsPayload(String style, double height) implements BarelyCorePa
         this(style, Double.NaN);
     }
 
-    public static final PayloadType<CloudsPayload> TYPE = new PayloadType<>(new ResourceLocation("arceffects", "clouds"));
+    public static final PayloadType<CloudsPayload> TYPE = new PayloadType<>(ResourceIds.of("arceffects", "clouds"));
     public static final PayloadCodec<CloudsPayload> CODEC =
             PayloadCodec.of((buf, p) -> {
                 buf.writeUtf(p.style, 64);

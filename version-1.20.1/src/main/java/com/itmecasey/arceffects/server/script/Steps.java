@@ -1,5 +1,6 @@
 package com.itmecasey.arceffects.server.script;
 
+import com.itmecasey.arceffects.ResourceIds;
 import com.itmecasey.arceffects.api.Anchor;
 import com.itmecasey.arceffects.api.ScreenEffects;
 import com.itmecasey.arceffects.core.Spec;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,7 +57,7 @@ final class Steps {
                 Spec spec = running.overrides.apply(layer.spec);
                 ScriptRuntime.send(running, spec, List.copyOf(anchors), at);
             }
-            case SOUND -> level.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(new ResourceLocation(layer.id)),
+            case SOUND -> level.playSound(null, at.x, at.y, at.z, SoundEvent.createVariableRangeEvent(ResourceIds.of(layer.id)),
                     SoundSource.AMBIENT, layer.volume, layer.pitch);
             case SCREEN -> {
                 for (ServerPlayer player : players(running, layer, at)) {
@@ -131,7 +131,7 @@ final class Steps {
                 }
             }
             case POTION -> {
-                var effect = BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(layer.id));
+                var effect = BuiltInRegistries.MOB_EFFECT.getOptional(ResourceIds.of(layer.id));
                 if (effect.isEmpty()) {
                     complain(running.id + ": there is no status effect called " + layer.id);
                     return;
@@ -174,7 +174,7 @@ final class Steps {
 
     private static DamageSource damage(ScriptRuntime.Running running, String id) {
         var type = running.level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
-                .get(ResourceKey.<DamageType>create(Registries.DAMAGE_TYPE, new ResourceLocation(id)));
+                .get(ResourceKey.<DamageType>create(Registries.DAMAGE_TYPE, ResourceIds.of(id)));
         if (type.isEmpty()) {
             complain(running.id + ": there is no damage type called " + id);
             return null;
