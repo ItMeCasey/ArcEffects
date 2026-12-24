@@ -48,6 +48,7 @@ public final class SoftRenderer {
     }
 
     /** Loads one of Arc Effects' core shaders. The game looks for those under its own namespace, so the lookup is redirected. */
+    @SuppressWarnings("deprecation") // Forge and NeoForge have their own constructor; Fabric does not, and this class is shared
     static ShaderInstance load(String name, VertexFormat format) throws IOException {
         ResourceManager resources = Minecraft.getInstance().getResourceManager();
         ResourceProvider ours = location -> resources.getResource(location.getPath().startsWith("shaders/core/arceffects_")
