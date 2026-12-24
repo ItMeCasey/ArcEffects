@@ -66,7 +66,7 @@ public final class ScreenFx {
     }
 
     /** Colored light flowing in from the edges of the screen, deeper in some places than others, and always drifting. */
-    @SuppressWarnings("deprecation") // Minecraft offers no other way to draw many rectangles in one call
+    @SuppressWarnings("deprecation") // outside this call, fill() draws every rectangle on its own
     public static void draw(GuiGraphics g) {
         double now = now();
         for (Active a : ACTIVE) {
