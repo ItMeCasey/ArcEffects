@@ -7,14 +7,12 @@ import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -53,11 +51,10 @@ public abstract class ServerPlayerGameModeMixin {
         }
     }
 
-    @Inject(method = "handleBlockBreakAction", at = @At("HEAD"))
+    /** Called only for a punch, after the game (or Forge, with its reach attribute) has checked that the block is in reach. */
+    @Inject(method = "handleBlockBreakAction", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;mayInteract(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;)Z"))
     private void arceffects$punch(BlockPos pos, ServerboundPlayerActionPacket.Action action, Direction face, int maxY, int sequence, CallbackInfo info) {
-        if (action == ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK && player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) <= ServerGamePacketListenerImpl.MAX_INTERACTION_DISTANCE) {
-            Triggers.blockClick(player, player.getMainHandItem(), pos, true);
-        }
+        Triggers.blockClick(player, player.getMainHandItem(), pos, true);
     }
 
     @Inject(method = "destroyBlock", at = @At("HEAD"))
