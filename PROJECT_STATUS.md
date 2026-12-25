@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-24
+Updated: 2026-12-25
 Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.3 released with authored effects, ModJS on all 17 builds, KubeJS on 4 and CraftTweaker on 4.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
@@ -80,5 +80,5 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Mixin configuration error at startup fixed; deprecated calls replaced or noted (w:2)
 - [x] Code review by an independent reviewer, findings fixed (w:1)
 - [x] Jar check and server start with the log read, on 13 builds (w:1)
-- [ ] Client start and joining a server with the log read, on 13 builds (w:2)
+- [x] Client start and joining a server with the log read, on 17 builds (the four Forge 26.x builds still log the mixin message of Barely Core) (w:2)
 - [ ] Released as 2026.12.6 (w:1)
