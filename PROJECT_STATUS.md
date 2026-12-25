@@ -81,4 +81,4 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Code review by an independent reviewer, findings fixed (w:1)
 - [x] Jar check and server start with the log read, on 13 builds (w:1)
 - [x] Client start and joining a server with the log read, on 17 builds (the four Forge 26.x builds still log the mixin message of Barely Core) (w:2)
-- [ ] Released as 2026.12.6 (w:1)
+- [x] Released as 2026.12.6 (w:1)
