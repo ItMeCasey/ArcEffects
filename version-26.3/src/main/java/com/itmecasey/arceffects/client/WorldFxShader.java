@@ -204,7 +204,7 @@ public final class WorldFxShader {
         ENTRIES.put(id, new Entry(Mode.SONAR, quads, ox, oy, oz, r, oreAccentColor, opacity, intensity, speed, 2.2f, 1.0f, 3.8f, loop));
     }
 
-    /** Spawns a smooth 12-sided volumetric light shaft cone starting at {@code top} and pointing down along {@code tiltX/tiltZ}. */
+    /** Spawns layered feathered crepuscular god ray sheets (zero hard cone or rim outline). */
     public static synchronized void putLightShaft(UUID id, Vec3 top, float length, float width,
                                                   float tiltX, float tiltZ, int primaryColor, int dustColor,
                                                   float opacity, float intensity, float speed) {
@@ -214,9 +214,29 @@ public final class WorldFxShader {
         Vec3 axis = delta.normalize();
         Vec3 u = Math.abs(axis.x) < 0.8 ? new Vec3(1, 0, 0).cross(axis).normalize() : new Vec3(0, 0, 1).cross(axis).normalize();
         Vec3 v = axis.cross(u).normalize();
-        float rTop = width * 0.55f;
-        float rBot = width * 1.15f;
-        List<Quad> quads = buildConeQuads(Vec3.ZERO, delta, u, v, rTop, rBot, 32, primaryColor, 0);
+        List<Quad> quads = new ArrayList<>(5);
+        // 5 slightly fanned soft vertical sheets spaced naturally like light breaking through clouds
+        for (int i = -2; i <= 2; i++) {
+            float spread = width * (0.35f * i);
+            Vec3 offset = v.scale(spread * 0.55).add(u.scale(spread * 0.18));
+            float hw = width * (1.1f + 0.18f * Math.abs(i));
+            float topSpread = hw * 0.62f;
+            float botSpread = hw * 1.18f;
+            Vec3 t0 = offset.subtract(u.scale(topSpread));
+            Vec3 t1 = offset.add(u.scale(topSpread));
+            Vec3 b1 = delta.add(offset).add(u.scale(botSpread));
+            Vec3 b0 = delta.add(offset).subtract(u.scale(botSpread));
+            Vec3 n = u.cross(delta).normalize();
+            quads.add(new Quad(
+                    new float[] {
+                            (float) b0.x, (float) b0.y, (float) b0.z,
+                            (float) b1.x, (float) b1.y, (float) b1.z,
+                            (float) t1.x, (float) t1.y, (float) t1.z,
+                            (float) t0.x, (float) t0.y, (float) t0.z
+                    },
+                    new float[] {0f, i * 1.7f, 1f, i * 1.7f, 1f, i * 1.7f + 1f, 0f, i * 1.7f + 1f},
+                    (float) n.x, (float) n.y, (float) n.z, primaryColor, 0));
+        }
         ENTRIES.put(id, new Entry(Mode.LIGHT_SHAFT, quads, top.x, top.y, top.z, length, dustColor, opacity, intensity, speed, width, 1.0f, 10.0f, true));
     }
 

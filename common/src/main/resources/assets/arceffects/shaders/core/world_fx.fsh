@@ -121,24 +121,25 @@ void main() {
         }
         outAlpha = signal * fade * uOpacity;
     } else if (uMode == 1) {
-        // 1. VOLUMETRIC LIGHT SHAFTS / GOD RAYS (wide soft crepuscular sunbeam)
-        if (!gl_FrontFacing) discard;
-        float heightFade = smoothstep(0.0, 0.22, vLocalUV.y) * smoothstep(1.0, 0.72, vLocalUV.y);
-        float rimFade = pow(clamp(ndv, 0.0, 1.0), 1.3);
-        float streak = 0.70 + 0.30 * fbm(vec2(vWorldUV.x * 3.5 + t * 0.03, vLocalUV.y * 1.2 - t * 0.05));
+        // 1. TRUE CREPUSCULAR GOD RAYS (layered feathered sunbeam curtains, zero cone outline!)
+        // vLocalUV.x = across sheet [0..1], vLocalUV.y = bottom [0] to top [1]
+        float sideFade = pow(sin(clamp(vLocalUV.x, 0.0, 1.0) * 3.14159265), 2.4);
+        // Very long gentle top & bottom fades so rays dissolve seamlessly into clouds & ground
+        float topFade = smoothstep(1.0, 0.38, vLocalUV.y);
+        float botFade = smoothstep(0.0, 0.32, vLocalUV.y);
+        float verticalFade = topFade * botFade;
 
-        // Tiny crisp floating dust motes catching the beam
-        vec2 mUV = vec2(vWorldUV.x * 16.0, vLocalUV.y * 18.0) + vec2(sin(t * 0.2) * 0.2, -t * 0.16);
-        vec2 mc = floor(mUV);
-        vec2 mf = fract(mUV) - 0.5;
-        float mh = hash21(mc);
-        float mote = 0.0;
-        if (mh > 0.91) {
-            float tw = 0.45 + 0.55 * sin(t * 2.6 + mh * 35.0);
-            mote = smoothstep(0.10, 0.015, length(mf)) * tw * rimFade * 0.75;
-        }
-        outCol = mix(primaryCol, secondaryCol, clamp(vLocalUV.y * 0.35 + mote * 0.6, 0.0, 1.0));
-        outAlpha = (rimFade * heightFade * streak * uOpacity * 0.78 + mote * 0.42 * heightFade);
+        // Multi-frequency crepuscular ray shafts separated by soft shadow gaps
+        float u = vLocalUV.x;
+        float drift = t * 0.035;
+        float r1 = smoothstep(0.32, 0.85, fbm(vec2(u * 4.2 + drift, vWorldUV.y * 0.04)));
+        float r2 = smoothstep(0.38, 0.90, fbm(vec2(u * 8.5 - drift * 0.7 + 7.3, vWorldUV.y * 0.06)));
+        float rays = r1 * 0.75 + r2 * 0.55;
+
+        // Fade gently at glancing view angles so flat sheets never pop
+        float viewSoft = pow(clamp(ndv, 0.0, 1.0), 0.9);
+        outCol = mix(primaryCol, secondaryCol, clamp(vLocalUV.y * 0.35 + rays * 0.25, 0.0, 1.0));
+        outAlpha = sideFade * verticalFade * rays * viewSoft * uOpacity * 0.85;
     } else if (uMode == 2) {
         // 2. GROUND MIST & STEAM VENTS (clean soft mist, no ember/dust dots!)
         if (vSubKind == 0) {
