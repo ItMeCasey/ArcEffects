@@ -119,8 +119,7 @@ public final class ForcefieldShader {
         if (!tried) {
             tried = true;
             try {
-                shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),
-                        new ResourceLocation("arceffects", "arceffects_forcefield"), DefaultVertexFormat.NEW_ENTITY);
+                shader = SoftRenderer.load("arceffects_forcefield", DefaultVertexFormat.NEW_ENTITY);
             } catch (IOException e) {
                 shader = null;
             }

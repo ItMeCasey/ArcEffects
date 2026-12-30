@@ -47,8 +47,7 @@ public final class GodRaysShader {
         if (!tried) {
             tried = true;
             try {
-                shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),
-                        new ResourceLocation("arceffects", "arceffects_god_rays"), DefaultVertexFormat.POSITION);
+                shader = SoftRenderer.load("arceffects_god_rays", DefaultVertexFormat.POSITION);
             } catch (IOException e) {
                 shader = null;
             }

@@ -100,8 +100,7 @@ public final class WorldFxShader {
         if (!tried) {
             tried = true;
             try {
-                shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(),
-                        new ResourceLocation("arceffects", "arceffects_world_fx"), DefaultVertexFormat.NEW_ENTITY);
+                shader = SoftRenderer.load("arceffects_world_fx", DefaultVertexFormat.NEW_ENTITY);
             } catch (IOException e) {
                 shader = null;
             }
