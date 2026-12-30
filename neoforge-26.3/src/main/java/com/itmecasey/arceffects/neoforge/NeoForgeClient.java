@@ -132,11 +132,14 @@ public final class NeoForgeClient {
                 .then(Commands.literal("bridge").executes(context -> showcaseBridge()))
                 .then(domeNode)
                 .then(Commands.literal("sonar").executes(context -> showcaseSonar()))
-                .then(Commands.literal("rays").executes(context -> showcaseRays()))
+                .then(Commands.literal("rays")
+                        .then(Commands.literal("on").executes(context -> toggleGodRays(true)))
+                        .then(Commands.literal("off").executes(context -> toggleGodRays(false)))
+                        .executes(context -> toggleGodRays(!GodRaysShader.isEnabled())))
                 .then(Commands.literal("godrays")
-                        .then(Commands.literal("on").executes(context -> { GodRaysShader.setEnabled(true); return 1; }))
-                        .then(Commands.literal("off").executes(context -> { GodRaysShader.setEnabled(false); return 1; }))
-                        .executes(context -> { GodRaysShader.setEnabled(!GodRaysShader.isEnabled()); return 1; }))
+                        .then(Commands.literal("on").executes(context -> toggleGodRays(true)))
+                        .then(Commands.literal("off").executes(context -> toggleGodRays(false)))
+                        .executes(context -> toggleGodRays(!GodRaysShader.isEnabled())))
                 .then(Commands.literal("mist").executes(context -> showcaseMist()))
                 .then(Commands.literal("water").executes(context -> showcaseWater()))
                 .then(Commands.literal("clear").executes(context -> {
@@ -173,15 +176,14 @@ public final class NeoForgeClient {
         return 1;
     }
 
-    private static int showcaseRays() {
+    private static int toggleGodRays(boolean on) {
+        GodRaysShader.setEnabled(on);
         var p = Minecraft.getInstance().player;
-        if (p == null) return 0;
-        for (int i = -1; i <= 1; i++) {
-            var top = new net.minecraft.world.phys.Vec3(p.getX() + i * 5.0, p.getY() + 20.0, p.getZ() - 8.0);
-            WorldFxShader.putLightShaft(java.util.UUID.randomUUID(), top, 22.0f, 5.2f, 0.28f, 0.12f,
-                    0xFFE4A8, 0xFFFFFF, 0.34f, 1.1f, 1.0f);
+        if (p != null) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    on ? "God rays ON (look toward the sun or moon behind trees/hills!)" : "God rays OFF"), false);
         }
-        return 3;
+        return 1;
     }
 
     private static int showcaseMist() {

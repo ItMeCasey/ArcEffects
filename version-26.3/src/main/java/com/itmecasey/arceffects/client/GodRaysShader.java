@@ -109,9 +109,9 @@ public final class GodRaysShader {
         double day = (level.getOverworldClockTime() % 24000 + partial) / 24000.0;
         double sunAngle = day * Math.PI * 2.0;
 
-        // Sun direction in world space; flip to moon smoothly at night
-        float sx = (float) -Math.sin(sunAngle);
-        float sy = (float) Math.cos(sunAngle);
+        // Real Minecraft sun direction: East (+X) at sunrise (0), Zenith (+Y) at noon (0.25), West (-X) at sunset (0.5)
+        float sx = (float) Math.cos(sunAngle);
+        float sy = (float) Math.sin(sunAngle);
         float sz = 0f;
         boolean isNight = sy < -0.05f;
         if (isNight) {
