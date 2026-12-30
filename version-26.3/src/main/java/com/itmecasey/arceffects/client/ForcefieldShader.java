@@ -60,9 +60,15 @@ public final class ForcefieldShader {
         boolean dirty = true;
         com.mojang.renderpearl.api.buffers.GpuBufferSlice preparedTransforms;
         boolean visibleThisFrame;
+        // Walk-through ripple state
+        final ForcefieldMesh.Orientation orientation;
+        final Map<Integer, Float> lastEntitySide = new java.util.HashMap<>();
+        float rippleOriginX, rippleOriginY, rippleOriginZ;
+        float rippleStartTime = -999f;
 
-        Entry(List<ForcefieldMesh.Quad> quads, ForcefieldConfig config) {
+        Entry(List<ForcefieldMesh.Quad> quads, ForcefieldMesh.Orientation orientation, ForcefieldConfig config) {
             this.quads = quads;
+            this.orientation = orientation;
             this.config = config;
             float ax = Float.POSITIVE_INFINITY, ay = Float.POSITIVE_INFINITY, az = Float.POSITIVE_INFINITY;
             float bx = Float.NEGATIVE_INFINITY, by = Float.NEGATIVE_INFINITY, bz = Float.NEGATIVE_INFINITY;
@@ -149,7 +155,7 @@ public final class ForcefieldShader {
             old.close();
         }
         List<ForcefieldMesh.Quad> quads = ForcefieldMesh.build(cells, orientation, config.thickness());
-        FIELDS.put(id, new Entry(quads, config));
+        FIELDS.put(id, new Entry(quads, orientation, config));
     }
 
     /** Registers or replaces a rectangular multi-block forcefield wall/pane/sheet. */
@@ -160,7 +166,7 @@ public final class ForcefieldShader {
             old.close();
         }
         List<ForcefieldMesh.Quad> quads = ForcefieldMesh.buildBox(minX, minY, minZ, maxX, maxY, maxZ, orientation, config.thickness());
-        FIELDS.put(id, new Entry(quads, config));
+        FIELDS.put(id, new Entry(quads, orientation, config));
     }
 
     /** Updates only the visual config (colors, style, speed, intensity, per-style settings) without rebuilding geometry. */
@@ -192,6 +198,15 @@ public final class ForcefieldShader {
 
     public static synchronized int count() {
         return FIELDS.size();
+    }
+
+    public static synchronized boolean hasVisible() {
+        for (Entry e : FIELDS.values()) {
+            if (e.visibleThisFrame && e.quadCount > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Uploads dirty vertex buffers and prepares per-frame uniforms. Must be called outside an active RenderPass. */
@@ -230,7 +245,14 @@ public final class ForcefieldShader {
                 List<Entity> nearby = level.getEntities(null, search);
                 double bestSq = r * r;
                 Entity nearest = null;
+                double midX = (e.minX + e.maxX) * 0.5;
+                double midY = (e.minY + e.maxY) * 0.5;
+                double midZ = (e.minZ + e.maxZ) * 0.5;
+                java.util.Set<Integer> seenIds = new java.util.HashSet<>();
+
                 for (Entity ent : nearby) {
+                    int eid = ent.getId();
+                    seenIds.add(eid);
                     Vec3 ep = ent.getPosition(partial).add(0, ent.getBbHeight() * 0.5, 0);
                     double clampedX = Math.max(e.minX, Math.min(e.maxX, ep.x));
                     double clampedY = Math.max(e.minY, Math.min(e.maxY, ep.y));
@@ -240,15 +262,40 @@ public final class ForcefieldShader {
                         bestSq = dSq;
                         nearest = ent;
                     }
+
+                    // Detect plane crossing for walk-through shockwave ripple
+                    float side = switch (e.orientation) {
+                        case NORTH_SOUTH -> (float) (ep.z - midZ);
+                        case EAST_WEST -> (float) (ep.x - midX);
+                        case HORIZONTAL -> (float) (ep.y - midY);
+                        case VOLUME -> (float) Math.sqrt(dSq);
+                    };
+                    Float prev = e.lastEntitySide.put(eid, side);
+                    if (e.orientation != ForcefieldMesh.Orientation.VOLUME && prev != null && prev * side < 0f && dSq < 2.25) {
+                        e.rippleOriginX = (float) clampedX;
+                        e.rippleOriginY = (float) clampedY;
+                        e.rippleOriginZ = (float) clampedZ;
+                        e.rippleStartTime = time;
+                    }
                 }
-                if (nearest != null) {
+                e.lastEntitySide.keySet().retainAll(seenIds);
+
+                float ripDuration = 1.35f;
+                float age = time - e.rippleStartTime;
+                int radSteps = Math.max(2, Math.min(64, Math.round((float) (r * 4.0))));
+                if (age >= 0f && age < ripDuration) {
+                    float prog = Math.max(0.001f, Math.min(0.999f, age / ripDuration));
+                    ripX = (float) (e.rippleOriginX - e.originX);
+                    ripY = (float) (e.rippleOriginY - e.originY);
+                    ripZ = (float) (e.rippleOriginZ - e.originZ);
+                    ripPacked = radSteps + prog; // positive = walk-through shockwave
+                } else if (nearest != null) {
                     Vec3 ep = nearest.getPosition(partial).add(0, nearest.getBbHeight() * 0.5, 0);
-                    ripX = (float) (ep.x - e.originX);
-                    ripY = (float) (ep.y - e.originY);
-                    ripZ = (float) (ep.z - e.originZ);
-                    int radSteps = Math.max(2, Math.min(64, Math.round((float) (r * 4.0))));
+                    ripX = (float) (Math.max(e.minX, Math.min(e.maxX, ep.x)) - e.originX);
+                    ripY = (float) (Math.max(e.minY, Math.min(e.maxY, ep.y)) - e.originY);
+                    ripZ = (float) (Math.max(e.minZ, Math.min(e.maxZ, ep.z)) - e.originZ);
                     float strengthFrac = Math.max(0.01f, Math.min(0.999f, cfg.rippleStrength() / 4.0f));
-                    ripPacked = radSteps + strengthFrac;
+                    ripPacked = -(radSteps + strengthFrac); // negative = subtle proximity glow
                 }
             }
 

@@ -115,20 +115,57 @@ public final class NeoForgeClient {
 
     private static final java.util.UUID PREVIEW_ID = java.util.UUID.fromString("00000000-0000-4000-8000-0a4ceff1e1d0");
 
-    /** {@code /arcforcefield [aurora_veil|hex_lattice|prismatic_shimmer|particle_matrix|all|clear]} previews forcefield walls in front of you. */
+    /** {@code /arcforcefield [aurora_veil|hex_lattice|prismatic_shimmer|particle_matrix|all|colors|clear]} previews forcefield walls in front of you. */
     @SubscribeEvent
     public static void forcefieldCommands(RegisterClientCommandsEvent event) {
+        var colorsNode = Commands.literal("colors").executes(context -> previewColors(ForcefieldConfig.Style.AURORA_VEIL));
+        for (ForcefieldConfig.Style s : ForcefieldConfig.Style.values()) {
+            colorsNode = colorsNode.then(Commands.literal(s.serializedName()).executes(context -> previewColors(s)));
+        }
         var root = Commands.literal("arcforcefield")
                 .then(Commands.literal("clear").executes(context -> {
                     ForcefieldShader.clear();
                     return 1;
                 }))
                 .then(Commands.literal("all").executes(context -> previewAll()))
+                .then(colorsNode)
                 .executes(context -> previewStyle(ForcefieldConfig.Style.AURORA_VEIL));
         for (ForcefieldConfig.Style s : ForcefieldConfig.Style.values()) {
             root = root.then(Commands.literal(s.serializedName()).executes(context -> previewStyle(s)));
         }
         event.getDispatcher().register(root);
+    }
+
+    private static int previewColors(ForcefieldConfig.Style style) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) {
+            return 0;
+        }
+        ForcefieldShader.clear();
+        int[][] themes = {
+                {0x4CE8D8, 0xB492FF, 0x8EF2FF}, // Cyan / Lavender (default)
+                {0x30FF9C, 0xC8FFE8, 0x72FFD0}, // Emerald / Bio-Shield
+                {0xFF3854, 0xFFA860, 0xFF7088}, // Crimson / Hazard
+                {0xFFB830, 0xFFF4B8, 0xFFD966}, // Solar Amber / Gold
+                {0xA855FF, 0xFF70D8, 0xD29EFF}, // Void Violet / Amethyst
+                {0x88CCFF, 0xFFFFFF, 0xD8F2FF}, // Frost Ice / White-Blue
+        };
+        int bx = (int) Math.floor(p.getX());
+        int by = (int) Math.floor(p.getY());
+        int bz = (int) Math.floor(p.getZ()) - 8;
+        for (int i = 0; i < themes.length; i++) {
+            int col = i % 3;
+            int row = i / 3;
+            int x0 = bx - 9 + col * 6;
+            int y0 = by + (1 - row) * 5;
+            ForcefieldConfig cfg = ForcefieldConfig.preset(style)
+                    .color(themes[i][0])
+                    .secondaryColor(themes[i][1])
+                    .edgeColor(themes[i][2]);
+            ForcefieldShader.putBox(java.util.UUID.randomUUID(), x0, y0, bz, x0 + 4, y0 + 3, bz,
+                    ForcefieldMesh.Orientation.NORTH_SOUTH, cfg);
+        }
+        return themes.length;
     }
 
     private static int previewStyle(ForcefieldConfig.Style style) {

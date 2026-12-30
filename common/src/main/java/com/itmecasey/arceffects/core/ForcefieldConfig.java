@@ -149,32 +149,32 @@ public record ForcefieldConfig(
                     Style.HEX_LATTICE,
                     0x5CE6FF, 0xD2FFFF, 0x9BF6FF,
                     0.18f, 1.0f, 1.0f, 1.0f,
-                    0.22f, 1.25f, 0.65f, 0.125f,
-                    true, 2.2f, 0.8f,
+                    0.22f, 1.25f, 0.65f, 0.0f,
+                    true, 2.8f, 1.25f,
                     HexParams.DEFAULT, AuroraParams.DEFAULT, PrismaticParams.DEFAULT, MatrixParams.DEFAULT
             );
             case AURORA_VEIL -> new ForcefieldConfig(
                     Style.AURORA_VEIL,
                     0x4CE8D8, 0xB492FF, 0x8EF2FF,
                     0.20f, 1.0f, 1.0f, 1.0f,
-                    0.24f, 1.20f, 0.60f, 0.125f,
-                    true, 2.2f, 0.8f,
+                    0.24f, 1.20f, 0.60f, 0.0f,
+                    true, 2.8f, 1.25f,
                     HexParams.DEFAULT, AuroraParams.DEFAULT, PrismaticParams.DEFAULT, MatrixParams.DEFAULT
             );
             case PRISMATIC_SHIMMER -> new ForcefieldConfig(
                     Style.PRISMATIC_SHIMMER,
                     0x8EE4FF, 0xFFB8E8, 0xC8F4FF,
                     0.10f, 1.0f, 1.0f, 1.0f,
-                    0.20f, 1.10f, 1.15f, 0.125f,
-                    true, 2.2f, 0.8f,
+                    0.20f, 1.10f, 1.15f, 0.0f,
+                    true, 2.8f, 1.25f,
                     HexParams.DEFAULT, AuroraParams.DEFAULT, PrismaticParams.DEFAULT, MatrixParams.DEFAULT
             );
             case PARTICLE_MATRIX -> new ForcefieldConfig(
                     Style.PARTICLE_MATRIX,
                     0x52D8FF, 0xE6FFFF, 0x9BF4FF,
                     0.14f, 1.0f, 1.0f, 1.0f,
-                    0.22f, 1.25f, 0.55f, 0.125f,
-                    true, 2.2f, 0.8f,
+                    0.22f, 1.25f, 0.55f, 0.0f,
+                    true, 2.8f, 1.25f,
                     HexParams.DEFAULT, AuroraParams.DEFAULT, PrismaticParams.DEFAULT, MatrixParams.DEFAULT
             );
         };
