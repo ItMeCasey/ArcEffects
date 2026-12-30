@@ -133,13 +133,13 @@ public final class NeoForgeClient {
                 .then(domeNode)
                 .then(Commands.literal("sonar").executes(context -> showcaseSonar()))
                 .then(Commands.literal("rays")
-                        .then(Commands.literal("on").executes(context -> toggleGodRays(true)))
-                        .then(Commands.literal("off").executes(context -> toggleGodRays(false)))
-                        .executes(context -> toggleGodRays(!GodRaysShader.isEnabled())))
+                        .then(Commands.literal("on").executes(context -> toggleGodRays(context.getSource(), true)))
+                        .then(Commands.literal("off").executes(context -> toggleGodRays(context.getSource(), false)))
+                        .executes(context -> toggleGodRays(context.getSource(), !GodRaysShader.isEnabled())))
                 .then(Commands.literal("godrays")
-                        .then(Commands.literal("on").executes(context -> toggleGodRays(true)))
-                        .then(Commands.literal("off").executes(context -> toggleGodRays(false)))
-                        .executes(context -> toggleGodRays(!GodRaysShader.isEnabled())))
+                        .then(Commands.literal("on").executes(context -> toggleGodRays(context.getSource(), true)))
+                        .then(Commands.literal("off").executes(context -> toggleGodRays(context.getSource(), false)))
+                        .executes(context -> toggleGodRays(context.getSource(), !GodRaysShader.isEnabled())))
                 .then(Commands.literal("mist").executes(context -> showcaseMist()))
                 .then(Commands.literal("water").executes(context -> showcaseWater()))
                 .then(Commands.literal("clear").executes(context -> {
@@ -176,13 +176,10 @@ public final class NeoForgeClient {
         return 1;
     }
 
-    private static int toggleGodRays(boolean on) {
+    private static int toggleGodRays(net.minecraft.commands.CommandSourceStack source, boolean on) {
         GodRaysShader.setEnabled(on);
-        var p = Minecraft.getInstance().player;
-        if (p != null) {
-            p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    on ? "God rays ON (look toward the sun or moon behind trees/hills!)" : "God rays OFF"), false);
-        }
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                on ? "God rays ON (look toward the sun or moon behind trees/hills!)" : "God rays OFF"), false);
         return 1;
     }
 
