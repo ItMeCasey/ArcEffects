@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-25
-Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.3 released with authored effects, ModJS on all 17 builds, KubeJS on 4 and CraftTweaker on 4.
+Updated: 2026-12-30
+Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.7 adds continuous multi-block Energy Forcefields (4 presets), hard-light bridges/pads, spherical domes, sonar scanner, ground mist, water caustics, and screen-space god rays across all 17 builds.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
 ## Foundation
