@@ -379,11 +379,10 @@ public final class EffectManager {
 
     /** Draws this frame's effects into the level. Called once the level's translucent features are down. */
     public static void drawInLevel() {
-        if (!inLevel) {
-            return;
-        }
+        boolean hasEffects = inLevel && (COUNTS[0] + COUNTS[1] + COUNTS[2] + COUNTS[3] > 0);
+        boolean hasExtra = ForcefieldShader.hasVisible() || WorldFxShader.hasVisible();
         inLevel = false;
-        if (COUNTS[0] + COUNTS[1] + COUNTS[2] + COUNTS[3] == 0) {
+        if (!hasEffects && !hasExtra) {
             return;
         }
         // the game draws its clouds later, where they would paint over anything that lets light through
@@ -395,7 +394,11 @@ public final class EffectManager {
         var target = Minecraft.getInstance().getMainRenderTarget();
         try (var pass = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Arc Effects",
                 target.getColorTextureView(), java.util.OptionalInt.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
-            draw(pass, false);
+            if (hasEffects) {
+                draw(pass, false);
+            }
+            ForcefieldShader.draw(pass);
+            WorldFxShader.draw(pass);
         }
     }
 
@@ -500,6 +503,8 @@ public final class EffectManager {
         if (now == null) {
             return;
         }
+        ForcefieldShader.upload(viewRotation, camera);
+        WorldFxShader.upload(viewRotation, camera);
         ItemFlights.submit(poseStack, collector, camera, partialTick);
         if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.showing()) {
             return;
