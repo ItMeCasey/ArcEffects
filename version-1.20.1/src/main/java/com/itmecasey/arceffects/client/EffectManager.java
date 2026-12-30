@@ -238,6 +238,9 @@ public final class EffectManager {
     public static void clear() {
         ACTIVE.forEach(Active::silence);
         ACTIVE.clear();
+        ForcefieldShader.clear();
+        WorldFxShader.clear();
+        GodRaysShader.setEnabled(false);
     }
 
     private static void reset(ClientLevel now) {
@@ -253,6 +256,9 @@ public final class EffectManager {
         if (now == null) {
             return;
         }
+        ForcefieldShader.draw(poseStack.last().pose(), camera);
+        WorldFxShader.draw(poseStack.last().pose(), camera);
+        GodRaysShader.draw(poseStack.last().pose(), com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
         ItemFlights.submit(poseStack, buffers, camera, partialTick);
         if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.showing()) {
             return;
