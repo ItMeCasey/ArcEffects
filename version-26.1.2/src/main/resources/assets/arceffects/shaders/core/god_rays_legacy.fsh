@@ -5,7 +5,7 @@
 in vec2 vTexCoord;
 out vec4 fragColor;
 
-// Real scene depth buffer (Reverse-Z in MC 26.3: sky = 0.0, solid geometry > 0.0)
+// Real scene depth buffer (Forward-Z in MC 26.1.2: sky = 1.0, solid geometry < 1.0)
 uniform sampler2D Sampler0;
 
 // DynamicTransforms packing:
@@ -51,7 +51,7 @@ void main() {
             break;
         }
         float depth = texture(Sampler0, sampleUV).r;
-        // Reverse-Z: sky pixels sit at ~0.0; solid terrain, trees, buildings, and window frames are > 0.0
+        // Forward-Z: sky pixels sit at ~1.0; solid terrain, trees, buildings, and window frames are < 1.0
         float isSky = depth > 0.99975 ? 1.0 : 0.0;
 
         // Soft angular glow centered on the actual sun/moon disc so rays fade smoothly across the sky

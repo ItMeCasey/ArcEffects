@@ -458,6 +458,9 @@ public final class EffectManager {
     public static void clear() {
         ACTIVE.forEach(Active::silence);
         ACTIVE.clear();
+        ForcefieldShader.clear();
+        WorldFxShader.clear();
+        GodRaysShader.setEnabled(false);
     }
 
     private static void reset(ClientLevel now) {

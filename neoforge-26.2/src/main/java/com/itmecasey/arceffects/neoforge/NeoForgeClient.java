@@ -100,6 +100,7 @@ public final class NeoForgeClient {
     @SubscribeEvent
     public static void afterLevel(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) {
         EffectManager.drawAfterPack(event.getModelViewMatrix());
+        com.itmecasey.arceffects.client.GodRaysShader.draw(event.getModelViewMatrix(), event.getLevelRenderState().cameraRenderState.projectionMatrix);
     }
 
     @SubscribeEvent
