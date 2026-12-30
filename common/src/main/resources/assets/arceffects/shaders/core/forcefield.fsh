@@ -128,13 +128,13 @@ void main() {
     // ColorModulator.w encoding:
     //   0.0         -> off
     //   > 0.0       -> walk-through shockwave: floor(w) = radius*4, fract(w) = progress (0..0.999)
-    //   < 0.0       -> subtle proximity glow:  floor(-w) = radius*4, fract(-w) = strength/4
+    //   < 0.0       -> tight contact glow (only within ~0.6 blocks of the pane)
     float rippleGlow = 0.0;
     float ripPacked = ColorModulator.w;
     if (abs(ripPacked) > 0.001) {
         bool isShockwave = ripPacked > 0.0;
         float ap = abs(ripPacked);
-        float ripRadius = max(floor(ap) * 0.25, 0.6);
+        float ripRadius = max(floor(ap) * 0.25, 0.5);
         vec3 ripDelta = vRelPos - ColorModulator.xyz;
         float dist3 = length(ripDelta);
         if (dist3 < ripRadius) {
@@ -142,16 +142,18 @@ void main() {
                 float prog = clamp(fract(ap), 0.0, 1.0);
                 float fade = (1.0 - prog) * (1.0 - prog * 0.45);
                 float ringR = prog * ripRadius;
-                float leadRing = exp(-pow((dist3 - ringR) * 4.2, 2.0));
-                float trailRing = exp(-pow((dist3 - max(0.0, ringR - 0.55)) * 4.8, 2.0)) * 0.55;
-                float coreFlash = exp(-dist3 * dist3 * 2.2) * max(0.0, 1.0 - prog * 2.2) * 0.9;
-                rippleGlow = (leadRing + trailRing + coreFlash) * fade * 1.45;
+                float leadRing = exp(-pow((dist3 - ringR) * 4.5, 2.0));
+                float trailRing = exp(-pow((dist3 - max(0.0, ringR - 0.5)) * 5.0, 2.0)) * 0.5;
+                float coreFlash = exp(-dist3 * dist3 * 2.8) * max(0.0, 1.0 - prog * 2.5) * 0.85;
+                rippleGlow = (leadRing + trailRing + coreFlash) * fade * 1.5;
             } else {
-                float ripStrength = fract(ap) * 4.0;
-                float falloff = 1.0 - dist3 / ripRadius;
-                float wave = sin(dist3 * 8.5 - t * 6.0) * 0.5 + 0.5;
-                wave = pow(wave, 2.5);
-                rippleGlow = (falloff * falloff) * (0.35 + 0.75 * wave) * ripStrength;
+                // Tight contact glow only when practically touching the pane
+                float contactR = min(ripRadius, 0.65);
+                if (dist3 < contactR) {
+                    float ripStrength = fract(ap) * 4.0;
+                    float falloff = 1.0 - dist3 / contactR;
+                    rippleGlow = (falloff * falloff) * 0.55 * ripStrength;
+                }
             }
         }
     }

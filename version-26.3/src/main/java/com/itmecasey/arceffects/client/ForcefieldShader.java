@@ -271,7 +271,7 @@ public final class ForcefieldShader {
                         case VOLUME -> (float) Math.sqrt(dSq);
                     };
                     Float prev = e.lastEntitySide.put(eid, side);
-                    if (e.orientation != ForcefieldMesh.Orientation.VOLUME && prev != null && prev * side < 0f && dSq < 2.25) {
+                    if (e.orientation != ForcefieldMesh.Orientation.VOLUME && prev != null && prev * side < 0f && dSq < 0.75) {
                         e.rippleOriginX = (float) clampedX;
                         e.rippleOriginY = (float) clampedY;
                         e.rippleOriginZ = (float) clampedZ;
@@ -280,7 +280,7 @@ public final class ForcefieldShader {
                 }
                 e.lastEntitySide.keySet().retainAll(seenIds);
 
-                float ripDuration = 1.35f;
+                float ripDuration = 1.25f;
                 float age = time - e.rippleStartTime;
                 int radSteps = Math.max(2, Math.min(64, Math.round((float) (r * 4.0))));
                 if (age >= 0f && age < ripDuration) {
@@ -289,13 +289,13 @@ public final class ForcefieldShader {
                     ripY = (float) (e.rippleOriginY - e.originY);
                     ripZ = (float) (e.rippleOriginZ - e.originZ);
                     ripPacked = radSteps + prog; // positive = walk-through shockwave
-                } else if (nearest != null) {
+                } else if (nearest != null && bestSq < 0.65 * 0.65) {
                     Vec3 ep = nearest.getPosition(partial).add(0, nearest.getBbHeight() * 0.5, 0);
                     ripX = (float) (Math.max(e.minX, Math.min(e.maxX, ep.x)) - e.originX);
                     ripY = (float) (Math.max(e.minY, Math.min(e.maxY, ep.y)) - e.originY);
                     ripZ = (float) (Math.max(e.minZ, Math.min(e.maxZ, ep.z)) - e.originZ);
                     float strengthFrac = Math.max(0.01f, Math.min(0.999f, cfg.rippleStrength() / 4.0f));
-                    ripPacked = -(radSteps + strengthFrac); // negative = subtle proximity glow
+                    ripPacked = -(radSteps + strengthFrac); // negative = tight contact glow
                 }
             }
 

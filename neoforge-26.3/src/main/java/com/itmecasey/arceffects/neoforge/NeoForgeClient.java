@@ -197,13 +197,23 @@ public final class NeoForgeClient {
         int by = (int) Math.floor(p.getY());
         int bz = (int) Math.floor(p.getZ()) - 8;
         ForcefieldConfig.Style[] styles = ForcefieldConfig.Style.values();
+        int[][] showcaseColors = {
+                {0x28FF88, 0xD8FFE8, 0x7AFFBA}, // HEX_LATTICE: Emerald
+                {0x4CE8D8, 0xB492FF, 0x8EF2FF}, // AURORA_VEIL: Cyan / Lavender
+                {0xFFB830, 0xFF70D8, 0xFFF0A8}, // PRISMATIC_SHIMMER: Solar Gold / Magenta
+                {0xFF3854, 0xFFA860, 0xFF889A}, // PARTICLE_MATRIX: Crimson / Amber
+        };
         for (int i = 0; i < styles.length; i++) {
             int col = i % 2;
             int row = i / 2;
             int x0 = bx - 8 + col * 9;
             int y0 = by + (1 - row) * 5;
+            ForcefieldConfig cfg = ForcefieldConfig.preset(styles[i])
+                    .color(showcaseColors[i][0])
+                    .secondaryColor(showcaseColors[i][1])
+                    .edgeColor(showcaseColors[i][2]);
             ForcefieldShader.putBox(java.util.UUID.randomUUID(), x0, y0, bz, x0 + 7, y0 + 3, bz,
-                    ForcefieldMesh.Orientation.NORTH_SOUTH, ForcefieldConfig.preset(styles[i]));
+                    ForcefieldMesh.Orientation.NORTH_SOUTH, cfg);
         }
         return styles.length;
     }
