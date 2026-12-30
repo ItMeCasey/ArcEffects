@@ -175,6 +175,26 @@ public final class ForcefieldShader {
         FIELDS.put(id, new Entry(quads, orientation, config));
     }
 
+    /** Registers or replaces a hemispherical dome forcefield sharing all 4 styles, edge glow, and ripple effects. */
+    public static synchronized void putDome(UUID id, float cx, float baseY, float cz, float radius, ForcefieldConfig config) {
+        Entry old = FIELDS.remove(id);
+        if (old != null) {
+            old.close();
+        }
+        List<ForcefieldMesh.Quad> quads = ForcefieldMesh.buildDome(cx, baseY, cz, radius, 36, 16);
+        FIELDS.put(id, new Entry(quads, ForcefieldMesh.Orientation.VOLUME, config));
+    }
+
+    /** Registers or replaces a circular horizontal hard-light landing pad. */
+    public static synchronized void putPad(UUID id, int cx, int y, int cz, int radius, ForcefieldConfig config) {
+        Entry old = FIELDS.remove(id);
+        if (old != null) {
+            old.close();
+        }
+        List<ForcefieldMesh.Quad> quads = ForcefieldMesh.buildPad(cx, y, cz, radius);
+        FIELDS.put(id, new Entry(quads, ForcefieldMesh.Orientation.HORIZONTAL, config));
+    }
+
     /** Updates only the visual config (colors, style, speed, intensity, per-style settings) without rebuilding geometry. */
     public static synchronized boolean updateConfig(UUID id, ForcefieldConfig config) {
         Entry e = FIELDS.get(id);

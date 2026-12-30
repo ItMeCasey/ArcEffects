@@ -2,6 +2,7 @@ package com.itmecasey.arceffects.mixin;
 
 import com.itmecasey.arceffects.client.EffectManager;
 import com.itmecasey.arceffects.client.ForcefieldShader;
+import com.itmecasey.arceffects.client.WorldFxShader;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.renderer.CloudRenderer;
@@ -39,7 +40,7 @@ public class CloudOrderMixin {
     private void arceffects$cloudsFirst(ChunkSectionsToRender chunks, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass, CallbackInfo info) {
         arceffects$cloudsDrawn = false;
         CloudStatus status = net.minecraft.client.Minecraft.getInstance().options.getCloudStatus();
-        if ((EffectManager.waitingToDraw() || ForcefieldShader.hasVisible()) && status != CloudStatus.OFF && ARGB.alpha(levelRenderState.cloudColor) > 0) {
+        if ((EffectManager.waitingToDraw() || ForcefieldShader.hasVisible() || WorldFxShader.hasVisible()) && status != CloudStatus.OFF && ARGB.alpha(levelRenderState.cloudColor) > 0) {
             cloudRenderer.render(status, pass);
             arceffects$cloudsDrawn = true;
         }

@@ -4,6 +4,7 @@ import com.itmecasey.arceffects.ArcEffectsMod;
 import com.itmecasey.arceffects.client.ArcClouds;
 import com.itmecasey.arceffects.client.ArcParticles;
 import com.itmecasey.arceffects.client.ForcefieldShader;
+import com.itmecasey.arceffects.client.WorldFxShader;
 import com.itmecasey.arceffects.core.Clouds;
 import com.itmecasey.arceffects.core.ForcefieldConfig;
 import com.itmecasey.arceffects.core.ForcefieldMesh;
@@ -44,6 +45,7 @@ public final class NeoForgeClient {
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.BAKE_PIPELINE);
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.VIEW_PIPELINE);
         event.registerPipeline(ForcefieldShader.PIPELINE);
+        event.registerPipeline(WorldFxShader.PIPELINE);
         event.registerPipeline(RenderTypes.SOFT_OCCLUDER_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_GLOW_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_SHADE_PIPELINE);
@@ -55,6 +57,7 @@ public final class NeoForgeClient {
         EffectManager.submit(event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState.pos, event.getLevelRenderState().cameraRenderState.viewRotationMatrix,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         ForcefieldShader.upload(event.getLevelRenderState().cameraRenderState.viewRotationMatrix, event.getLevelRenderState().cameraRenderState.pos);
+        WorldFxShader.upload(event.getLevelRenderState().cameraRenderState.viewRotationMatrix, event.getLevelRenderState().cameraRenderState.pos);
     }
 
     @SubscribeEvent
@@ -111,6 +114,81 @@ public final class NeoForgeClient {
     public static void afterTranslucents(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures event) {
         EffectManager.drawInLevel(event.getRenderPass());
         ForcefieldShader.draw(event.getRenderPass());
+        WorldFxShader.draw(event.getRenderPass());
+    }
+
+    /** {@code /arcshowcase bridge|dome|sonar|rays|mist|water|clear} previews the 6 new shader effects. */
+    @SubscribeEvent
+    public static void showcaseCommands(RegisterClientCommandsEvent event) {
+        var domeNode = Commands.literal("dome").executes(context -> showcaseDome(ForcefieldConfig.Style.AURORA_VEIL));
+        for (ForcefieldConfig.Style s : ForcefieldConfig.Style.values()) {
+            domeNode = domeNode.then(Commands.literal(s.serializedName()).executes(context -> showcaseDome(s)));
+        }
+        event.getDispatcher().register(Commands.literal("arcshowcase")
+                .then(Commands.literal("bridge").executes(context -> showcaseBridge()))
+                .then(domeNode)
+                .then(Commands.literal("sonar").executes(context -> showcaseSonar()))
+                .then(Commands.literal("rays").executes(context -> showcaseRays()))
+                .then(Commands.literal("mist").executes(context -> showcaseMist()))
+                .then(Commands.literal("water").executes(context -> showcaseWater()))
+                .then(Commands.literal("clear").executes(context -> {
+                    ForcefieldShader.clear();
+                    WorldFxShader.clear();
+                    return 1;
+                })));
+    }
+
+    private static int showcaseBridge() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        int x = (int) Math.floor(p.getX()), y = (int) Math.floor(p.getY()), z = (int) Math.floor(p.getZ());
+        ForcefieldShader.putBox(java.util.UUID.randomUUID(), x - 1, y, z - 12, x + 1, y, z - 1,
+                ForcefieldMesh.Orientation.HORIZONTAL, ForcefieldConfig.preset(ForcefieldConfig.Style.HEX_LATTICE));
+        ForcefieldShader.putPad(java.util.UUID.randomUUID(), x, y, z - 15, 3,
+                ForcefieldConfig.preset(ForcefieldConfig.Style.AURORA_VEIL));
+        return 2;
+    }
+
+    private static int showcaseDome(ForcefieldConfig.Style style) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        var cfg = ForcefieldConfig.preset(style).opacity(0.22f);
+        ForcefieldShader.putDome(java.util.UUID.randomUUID(), (float) p.getX(), (float) Math.floor(p.getY()), (float) (p.getZ() - 8), 6.0f, cfg);
+        return 1;
+    }
+
+    private static int showcaseSonar() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        WorldFxShader.putSonar(java.util.UUID.randomUUID(), p.blockPosition(), 14, 0x38B6FF, 0xFFD966, 0.85f, 1.25f, 1.0f, true);
+        return 1;
+    }
+
+    private static int showcaseRays() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        for (int i = -1; i <= 1; i++) {
+            var top = new net.minecraft.world.phys.Vec3(p.getX() + i * 3.5, p.getY() + 14.0, p.getZ() - 6.0);
+            WorldFxShader.putLightShaft(java.util.UUID.randomUUID(), top, 15.0f, 3.2f, 0.25f, 0.1f,
+                    0xFFE4A8, 0xFFFFFF, 0.30f, 1.1f, 1.0f);
+        }
+        return 3;
+    }
+
+    private static int showcaseMist() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        var pos = new net.minecraft.world.phys.Vec3(p.getX(), Math.floor(p.getY()), p.getZ() - 6.0);
+        WorldFxShader.putMist(java.util.UUID.randomUUID(), pos, 7.0f, 1.8f, 0xD8EEFF, 0xFF8C32, 0.42f, 1.0f, 1.0f, true);
+        return 1;
+    }
+
+    private static int showcaseWater() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return 0;
+        var pos = new net.minecraft.world.phys.Vec3(p.getX(), Math.floor(p.getY()), p.getZ() - 6.0);
+        WorldFxShader.putWaterFx(java.util.UUID.randomUUID(), pos, 6.0f, 0x4CE8FF, 0xFFFFFF, 0.55f, 1.1f, 1.0f, true);
+        return 1;
     }
 
     private static final java.util.UUID PREVIEW_ID = java.util.UUID.fromString("00000000-0000-4000-8000-0a4ceff1e1d0");

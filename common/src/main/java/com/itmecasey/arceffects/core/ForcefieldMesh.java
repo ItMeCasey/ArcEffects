@@ -207,4 +207,73 @@ public final class ForcefieldMesh {
         };
         return new Quad(pos, uv, 0f, ny, 0f, edgeMask, 1f, 1f);
     }
+
+    /**
+     * Builds a smooth hemispherical dome centered at {@code (cx, baseY, cz)} with radius {@code radius}.
+     * Only the bottom ground-contact ring carries the outer perimeter edge glow ({@link Quad#EDGE_MIN_V}).
+     * Every quad uses continuous equirectangular world-space UVs so all 4 forcefield styles tile seamlessly.
+     */
+    public static List<Quad> buildDome(float cx, float baseY, float cz, float radius, int segments, int rings) {
+        int seg = Math.max(12, segments);
+        int rng = Math.max(6, rings);
+        List<Quad> out = new ArrayList<>(seg * rng);
+        float circum = (float) (2.0 * Math.PI * radius);
+        float arcHeight = (float) (0.5 * Math.PI * radius);
+        for (int r = 0; r < rng; r++) {
+            float v0 = r / (float) rng;
+            float v1 = (r + 1) / (float) rng;
+            double lat0 = v0 * Math.PI * 0.5;
+            double lat1 = v1 * Math.PI * 0.5;
+            float y0 = (float) (baseY + Math.sin(lat0) * radius);
+            float y1 = (float) (baseY + Math.sin(lat1) * radius);
+            double rad0 = Math.cos(lat0) * radius;
+            double rad1 = Math.cos(lat1) * radius;
+            int mask = r == 0 ? Quad.EDGE_MIN_V : 0;
+            for (int s = 0; s < seg; s++) {
+                float u0 = s / (float) seg;
+                float u1 = (s + 1) / (float) seg;
+                double lon0 = u0 * Math.PI * 2.0;
+                double lon1 = u1 * Math.PI * 2.0;
+                float x00 = (float) (cx + Math.cos(lon0) * rad0), z00 = (float) (cz + Math.sin(lon0) * rad0);
+                float x10 = (float) (cx + Math.cos(lon1) * rad0), z10 = (float) (cz + Math.sin(lon1) * rad0);
+                float x11 = (float) (cx + Math.cos(lon1) * rad1), z11 = (float) (cz + Math.sin(lon1) * rad1);
+                float x01 = (float) (cx + Math.cos(lon0) * rad1), z01 = (float) (cz + Math.sin(lon0) * rad1);
+                float nx = (float) (Math.cos((lon0 + lon1) * 0.5) * Math.cos((lat0 + lat1) * 0.5));
+                float ny = (float) Math.sin((lat0 + lat1) * 0.5);
+                float nz = (float) (Math.sin((lon0 + lon1) * 0.5) * Math.cos((lat0 + lat1) * 0.5));
+                float[] pos = {
+                        x00, y0, z00,
+                        x10, y0, z10,
+                        x11, y1, z11,
+                        x01, y1, z01
+                };
+                float[] uv = {
+                        u0 * circum, v0 * arcHeight,
+                        u1 * circum, v0 * arcHeight,
+                        u1 * circum, v1 * arcHeight,
+                        u0 * circum, v1 * arcHeight
+                };
+                out.add(new Quad(pos, uv, nx, ny, nz, mask, 1f, 1f));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Builds a circular/hex-trimmed horizontal landing pad centered at {@code (cx, y, cz)}.
+     * Internal faces are omitted and only boundary cells carry outer perimeter glow.
+     */
+    public static List<Quad> buildPad(int cx, int y, int cz, int radius) {
+        Set<Cell> cells = new HashSet<>();
+        int r = Math.max(1, radius);
+        float rSq = (r + 0.35f) * (r + 0.35f);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz <= rSq) {
+                    cells.add(new Cell(cx + dx, y, cz + dz));
+                }
+            }
+        }
+        return build(cells, Orientation.HORIZONTAL, 0f);
+    }
 }

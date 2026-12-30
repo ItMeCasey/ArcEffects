@@ -30,6 +30,20 @@ public final class ForcefieldApi {
         return key;
     }
 
+    /** Creates or replaces a hemispherical dome forcefield supporting all 4 styles and edge/ripple shaders. */
+    public static UUID showDome(UUID id, float cx, float baseY, float cz, float radius, ForcefieldConfig config) {
+        UUID key = id != null ? id : UUID.randomUUID();
+        ForcefieldShader.putDome(key, cx, baseY, cz, radius, config);
+        return key;
+    }
+
+    /** Creates or replaces a horizontal hard-light landing pad centered at {@code (cx, y, cz)}. */
+    public static UUID showPad(UUID id, int cx, int y, int cz, int radius, ForcefieldConfig config) {
+        UUID key = id != null ? id : UUID.randomUUID();
+        ForcefieldShader.putPad(key, cx, y, cz, radius, config);
+        return key;
+    }
+
     /** Live-updates style, colors, opacity, intensity, speed, ripple, or per-style parameters without rebuilding geometry. */
     public static boolean update(UUID id, ForcefieldConfig config) {
         return ForcefieldShader.updateConfig(id, config);
