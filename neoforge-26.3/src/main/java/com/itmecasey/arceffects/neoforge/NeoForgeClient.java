@@ -3,7 +3,10 @@ package com.itmecasey.arceffects.neoforge;
 import com.itmecasey.arceffects.ArcEffectsMod;
 import com.itmecasey.arceffects.client.ArcClouds;
 import com.itmecasey.arceffects.client.ArcParticles;
+import com.itmecasey.arceffects.client.ForcefieldShader;
 import com.itmecasey.arceffects.core.Clouds;
+import com.itmecasey.arceffects.core.ForcefieldConfig;
+import com.itmecasey.arceffects.core.ForcefieldMesh;
 import com.itmecasey.arceffects.client.EffectManager;
 import com.itmecasey.arceffects.client.RenderTypes;
 import com.itmecasey.arceffects.client.ScreenFx;
@@ -40,6 +43,7 @@ public final class NeoForgeClient {
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.PIPELINE);
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.BAKE_PIPELINE);
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.VIEW_PIPELINE);
+        event.registerPipeline(ForcefieldShader.PIPELINE);
         event.registerPipeline(RenderTypes.SOFT_OCCLUDER_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_GLOW_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_SHADE_PIPELINE);
@@ -105,6 +109,65 @@ public final class NeoForgeClient {
     @SubscribeEvent
     public static void afterTranslucents(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures event) {
         EffectManager.drawInLevel(event.getRenderPass());
+        ForcefieldShader.draw(event.getRenderPass(), event.getModelViewMatrix(), event.getLevelRenderState().cameraRenderState.pos);
+    }
+
+    private static final java.util.UUID PREVIEW_ID = java.util.UUID.fromString("00000000-0000-4000-8000-0a4ceff1e1d0");
+
+    /** {@code /arcforcefield [aurora_veil|hex_lattice|prismatic_shimmer|particle_matrix|all|clear]} previews forcefield walls in front of you. */
+    @SubscribeEvent
+    public static void forcefieldCommands(RegisterClientCommandsEvent event) {
+        var root = Commands.literal("arcforcefield")
+                .then(Commands.literal("clear").executes(context -> {
+                    ForcefieldShader.clear();
+                    return 1;
+                }))
+                .then(Commands.literal("all").executes(context -> previewAll()))
+                .executes(context -> previewStyle(ForcefieldConfig.Style.AURORA_VEIL));
+        for (ForcefieldConfig.Style s : ForcefieldConfig.Style.values()) {
+            root = root.then(Commands.literal(s.serializedName()).executes(context -> previewStyle(s)));
+        }
+        event.getDispatcher().register(root);
+    }
+
+    private static int previewStyle(ForcefieldConfig.Style style) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) {
+            return 0;
+        }
+        var look = p.getLookAngle();
+        int bx = (int) Math.floor(p.getX() + look.x * 5);
+        int by = (int) Math.floor(p.getY());
+        int bz = (int) Math.floor(p.getZ() + look.z * 5);
+        ForcefieldMesh.Orientation orient = Math.abs(look.x) > Math.abs(look.z)
+                ? ForcefieldMesh.Orientation.EAST_WEST : ForcefieldMesh.Orientation.NORTH_SOUTH;
+        if (orient == ForcefieldMesh.Orientation.NORTH_SOUTH) {
+            ForcefieldShader.putBox(PREVIEW_ID, bx - 4, by, bz, bx + 3, by + 3, bz, orient, ForcefieldConfig.preset(style));
+        } else {
+            ForcefieldShader.putBox(PREVIEW_ID, bx, by, bz - 4, bx, by + 3, bz + 3, orient, ForcefieldConfig.preset(style));
+        }
+        return 1;
+    }
+
+    private static int previewAll() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) {
+            return 0;
+        }
+        ForcefieldShader.clear();
+        int bx = (int) Math.floor(p.getX());
+        int by = (int) Math.floor(p.getY());
+        int bz = (int) Math.floor(p.getZ()) - 8;
+        ForcefieldConfig.Style[] styles = ForcefieldConfig.Style.values();
+        for (int i = 0; i < styles.length; i++) {
+            int col = i % 2;
+            int row = i / 2;
+            int x0 = bx - 8 + col * 9;
+            int y0 = by + (1 - row) * 5;
+            ForcefieldShader.putBox(java.util.UUID.randomUUID(), x0, y0, bz, x0 + 7, y0 + 3, bz,
+                    ForcefieldMesh.Orientation.NORTH_SOUTH, ForcefieldConfig.preset(styles[i]));
+        }
+        return styles.length;
     }
 
     @SubscribeEvent
