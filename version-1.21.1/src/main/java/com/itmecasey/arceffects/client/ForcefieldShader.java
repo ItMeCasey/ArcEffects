@@ -20,7 +20,6 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -260,13 +259,13 @@ public final class ForcefieldShader {
 
             int sec = cfg.secondaryColor() & 0xFFFFFF;
             sh.safeGetUniform("ModelOffset").set((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
-            sh.safeGetUniform("ColorModulator").set(ripX, ripY, ripZ, ripPacked);
+            sh.safeGetUniform("AeColor").set(ripX, ripY, ripZ, ripPacked);
             SCRATCH_UNIFORMS.set(
                     time, cfg.opacity(), cfg.intensity(), cfg.speed(),
                     cfg.scale(), cfg.edgeWidth(), cfg.edgeIntensity(), cfg.fresnelStrength(),
                     p[0], p[1], p[2], p[3],
                     p[4], p[5], (float) cfg.style().id(), (float) (cfg.color() & 0xFFFFFF));
-            sh.safeGetUniform("TextureMat").set(SCRATCH_UNIFORMS);
+            sh.safeGetUniform("AeParams").set(SCRATCH_UNIFORMS);
             sh.safeGetUniform("FogStart").set(RenderSystem.getShaderFogStart());
             sh.safeGetUniform("FogEnd").set(RenderSystem.getShaderFogEnd());
             sh.safeGetUniform("FogShape").set(RenderSystem.getShaderFogShape().getIndex());

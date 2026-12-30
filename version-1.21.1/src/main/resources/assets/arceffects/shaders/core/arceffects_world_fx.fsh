@@ -2,8 +2,8 @@
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-uniform mat4 TextureMat;
-uniform vec4 ColorModulator;
+uniform mat4 AeParams;
+uniform vec4 AeColor;
 uniform vec3 ModelOffset;
 uniform float FogStart;
 uniform float FogEnd;
@@ -25,10 +25,10 @@ in vec3 vViewNormal;
 out vec4 fragColor;
 
 // DynamicTransforms packing:
-// TextureMat[0] = (time, opacity, intensity, speed)
-// TextureMat[1] = (radius, paramA, paramB, mode)
+// AeParams[0] = (time, opacity, intensity, speed)
+// AeParams[1] = (radius, paramA, paramB, mode)
 //                 mode: 0=SONAR, 1=LIGHT_SHAFT, 2=GROUND_MIST, 3=WATER_FX
-// TextureMat[2] = (centerRelX, centerRelY, centerRelZ, progress)
+// AeParams[2] = (centerRelX, centerRelY, centerRelZ, progress)
 // ModelOffset   = secondaryColor (r, g, b in 0..1)
 
 float hash21(vec2 p) {
@@ -78,18 +78,18 @@ float caustics(vec2 p, float t) {
 }
 
 void main() {
-    float uTime = TextureMat[0].x;
-    float uOpacity = TextureMat[0].y;
-    float uIntensity = TextureMat[0].z;
-    float uSpeed = TextureMat[0].w;
+    float uTime = AeParams[0].x;
+    float uOpacity = AeParams[0].y;
+    float uIntensity = AeParams[0].z;
+    float uSpeed = AeParams[0].w;
 
-    float uRadius = max(TextureMat[1].x, 0.5);
-    float uParamA = TextureMat[1].y;
-    float uParamB = TextureMat[1].z;
-    int uMode = int(TextureMat[1].w + 0.5);
+    float uRadius = max(AeParams[1].x, 0.5);
+    float uParamA = AeParams[1].y;
+    float uParamB = AeParams[1].z;
+    int uMode = int(AeParams[1].w + 0.5);
 
-    vec3 center = TextureMat[2].xyz;
-    float uProgress = clamp(TextureMat[2].w, 0.0, 1.0);
+    vec3 center = AeParams[2].xyz;
+    float uProgress = clamp(AeParams[2].w, 0.0, 1.0);
 
     vec3 primaryCol = vColor;
     vec3 secondaryCol = clamp(ModelOffset, 0.0, 1.0);

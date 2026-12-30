@@ -11,8 +11,6 @@ import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
@@ -72,9 +70,8 @@ public final class GodRaysShader {
         float elev = Math.max(0f, sy);
         if (elev < 0.02f) return;
 
-        Vec3 look = minecraft.gameRenderer.getMainCamera().getLookVector() == null ? Vec3.ZERO
-                : new Vec3(minecraft.gameRenderer.getMainCamera().getLookVector());
-        float dot = (float) (sx * look.x + sy * look.y + sz * look.z);
+        org.joml.Vector3f look = minecraft.gameRenderer.getMainCamera().getLookVector();
+        float dot = look == null ? 0f : sx * look.x + sy * look.y + sz * look.z;
         if (dot <= 0.05f) return;
 
         SCRATCH_SUN.set(sx, sy, sz, 0f);
@@ -108,8 +105,8 @@ public final class GodRaysShader {
 
         SCRATCH_UNIFORMS.set(sunU, sunV, facingWeight, intensity, density, weight, decay, exposure,
                 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
-        sh.safeGetUniform("TextureMat").set(SCRATCH_UNIFORMS);
-        sh.safeGetUniform("ColorModulator").set(r, g, b, 1.0f);
+        sh.safeGetUniform("AeParams").set(SCRATCH_UNIFORMS);
+        sh.safeGetUniform("AeColor").set(r, g, b, 1.0f);
         sh.setSampler("Sampler0", minecraft.getMainRenderTarget().getDepthTextureId());
 
         RenderSystem.enableBlend();

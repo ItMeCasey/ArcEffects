@@ -2,8 +2,8 @@
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-uniform mat4 TextureMat;
-uniform vec4 ColorModulator;
+uniform mat4 AeParams;
+uniform vec4 AeColor;
 uniform vec3 ModelOffset;
 uniform float FogStart;
 uniform float FogEnd;
@@ -18,9 +18,9 @@ out vec4 fragColor;
 uniform sampler2D Sampler0;
 
 // DynamicTransforms packing:
-// TextureMat[0] = (sunScreenX, sunScreenY, sunFacingWeight, intensity)
-// TextureMat[1] = (density, weight, decay, exposure)
-// ColorModulator = (rayR, rayG, rayB, 1.0)
+// AeParams[0] = (sunScreenX, sunScreenY, sunFacingWeight, intensity)
+// AeParams[1] = (density, weight, decay, exposure)
+// AeColor = (rayR, rayG, rayB, 1.0)
 
 float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -29,18 +29,18 @@ float hash12(vec2 p) {
 }
 
 void main() {
-    vec2 sunPos = TextureMat[0].xy;
-    float sunFacing = TextureMat[0].z;
-    float intensity = TextureMat[0].w;
+    vec2 sunPos = AeParams[0].xy;
+    float sunFacing = AeParams[0].z;
+    float intensity = AeParams[0].w;
 
     if (sunFacing <= 0.002 || intensity <= 0.002) {
         discard;
     }
 
-    float density = TextureMat[1].x;
-    float weight = TextureMat[1].y;
-    float decay = TextureMat[1].z;
-    float exposure = TextureMat[1].w;
+    float density = AeParams[1].x;
+    float weight = AeParams[1].y;
+    float decay = AeParams[1].z;
+    float exposure = AeParams[1].w;
 
     vec2 uv = vTexCoord;
     const int SAMPLES = 48;
@@ -78,6 +78,6 @@ void main() {
     }
 
     // Additive blending outputs pure light (RGB * alpha): black/zero is 100% invisible!
-    vec3 col = ColorModulator.rgb;
+    vec3 col = AeColor.rgb;
     fragColor = vec4(col, clamp(energy, 0.0, 0.78));
 }

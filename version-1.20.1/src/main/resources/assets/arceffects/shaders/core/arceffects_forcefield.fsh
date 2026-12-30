@@ -2,8 +2,8 @@
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-uniform mat4 TextureMat;
-uniform vec4 ColorModulator;
+uniform mat4 AeParams;
+uniform vec4 AeColor;
 uniform vec3 ModelOffset;
 uniform float FogStart;
 uniform float FogEnd;
@@ -27,12 +27,12 @@ in vec3 vViewNormal;
 out vec4 fragColor;
 
 // DynamicTransforms packing:
-// TextureMat[0] = (time, opacity, intensity, speed)
-// TextureMat[1] = (scale, edgeWidth, edgeIntensity, fresnelStrength)
-// TextureMat[2] = (styleP0, styleP1, styleP2, styleP3)
-// TextureMat[3] = (styleP4, styleP5, styleId, float(primaryRGB))
+// AeParams[0] = (time, opacity, intensity, speed)
+// AeParams[1] = (scale, edgeWidth, edgeIntensity, fresnelStrength)
+// AeParams[2] = (styleP0, styleP1, styleP2, styleP3)
+// AeParams[3] = (styleP4, styleP5, styleId, float(primaryRGB))
 // ModelOffset   = secondaryColor (r, g, b in 0..1)
-// ColorModulator = (rippleRelX, rippleRelY, rippleRelZ, rippleStrengthAndRadius)
+// AeColor = (rippleRelX, rippleRelY, rippleRelZ, rippleStrengthAndRadius)
 //                  where strength = fract(w) * 4.0 and radius = floor(w) * 0.25 (or w == 0 when disabled)
 
 vec3 unpackRgb(float packedRgb) {
@@ -90,25 +90,25 @@ vec3 spectral(float t) {
 }
 
 void main() {
-    float uTime = TextureMat[0].x;
-    float uOpacity = TextureMat[0].y;
-    float uIntensity = TextureMat[0].z;
-    float uSpeed = TextureMat[0].w;
+    float uTime = AeParams[0].x;
+    float uOpacity = AeParams[0].y;
+    float uIntensity = AeParams[0].z;
+    float uSpeed = AeParams[0].w;
 
-    float uScale = max(TextureMat[1].x, 0.05);
-    float uEdgeWidth = TextureMat[1].y;
-    float uEdgeIntensity = TextureMat[1].z;
-    float uFresnel = TextureMat[1].w;
+    float uScale = max(AeParams[1].x, 0.05);
+    float uEdgeWidth = AeParams[1].y;
+    float uEdgeIntensity = AeParams[1].z;
+    float uFresnel = AeParams[1].w;
 
-    float p0 = TextureMat[2].x;
-    float p1 = TextureMat[2].y;
-    float p2 = TextureMat[2].z;
-    float p3 = TextureMat[2].w;
-    float p4 = TextureMat[3].x;
-    float p5 = TextureMat[3].y;
-    int uStyle = int(TextureMat[3].z + 0.5);
+    float p0 = AeParams[2].x;
+    float p1 = AeParams[2].y;
+    float p2 = AeParams[2].z;
+    float p3 = AeParams[2].w;
+    float p4 = AeParams[3].x;
+    float p5 = AeParams[3].y;
+    int uStyle = int(AeParams[3].z + 0.5);
 
-    vec3 primaryCol = unpackRgb(TextureMat[3].w);
+    vec3 primaryCol = unpackRgb(AeParams[3].w);
     vec3 secondaryCol = clamp(ModelOffset, 0.0, 1.0);
     vec3 edgeCol = vEdgeColor;
 
@@ -133,17 +133,17 @@ void main() {
     float borderFactor = clamp(edgeGlow * 0.72 + edgeCore * 0.85, 0.0, 1.6) * uEdgeIntensity;
 
     // Optional entity proximity & walk-through expanding ripple
-    // ColorModulator.w encoding:
+    // AeColor.w encoding:
     //   0.0         -> off
     //   > 0.0       -> walk-through shockwave: floor(w) = radius*4, fract(w) = progress (0..0.999)
     //   < 0.0       -> tight contact glow (only within ~0.6 blocks of the pane)
     float rippleGlow = 0.0;
-    float ripPacked = ColorModulator.w;
+    float ripPacked = AeColor.w;
     if (abs(ripPacked) > 0.001) {
         bool isShockwave = ripPacked > 0.0;
         float ap = abs(ripPacked);
         float ripRadius = max(floor(ap) * 0.25, 0.5);
-        vec3 ripDelta = vRelPos - ColorModulator.xyz;
+        vec3 ripDelta = vRelPos - AeColor.xyz;
         float dist3 = length(ripDelta);
         if (dist3 < ripRadius) {
             if (isShockwave) {

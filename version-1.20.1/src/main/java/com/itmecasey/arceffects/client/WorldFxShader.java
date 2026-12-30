@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -249,10 +248,10 @@ public final class WorldFxShader {
             }
             int sec = e.secondaryColor & 0xFFFFFF;
             sh.safeGetUniform("ModelOffset").set((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
-            sh.safeGetUniform("ColorModulator").set(1f, 1f, 1f, 1f);
+            sh.safeGetUniform("AeColor").set(1f, 1f, 1f, 1f);
             SCRATCH_UNIFORMS.set(time, e.opacity, e.intensity, e.speed, e.radius, e.paramA, e.paramB, (float) e.mode.id,
                     0f, 0f, 0f, progress, 0f, 0f, 0f, 0f);
-            sh.safeGetUniform("TextureMat").set(SCRATCH_UNIFORMS);
+            sh.safeGetUniform("AeParams").set(SCRATCH_UNIFORMS);
             sh.safeGetUniform("FogStart").set(RenderSystem.getShaderFogStart());
             sh.safeGetUniform("FogEnd").set(RenderSystem.getShaderFogEnd());
             sh.safeGetUniform("FogShape").set(RenderSystem.getShaderFogShape().getIndex());

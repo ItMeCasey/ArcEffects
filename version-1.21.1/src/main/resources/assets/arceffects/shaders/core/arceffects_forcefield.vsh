@@ -2,8 +2,8 @@
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-uniform mat4 TextureMat;
-uniform vec4 ColorModulator;
+uniform mat4 AeParams;
+uniform vec4 AeColor;
 uniform vec3 ModelOffset;
 uniform float FogStart;
 uniform float FogEnd;
