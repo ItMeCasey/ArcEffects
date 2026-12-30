@@ -54,6 +54,7 @@ public final class NeoForgeClient {
     public static void geometry(SubmitCustomGeometryEvent event) {
         EffectManager.submit(event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState.pos, event.getLevelRenderState().cameraRenderState.viewRotationMatrix,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        ForcefieldShader.upload(event.getLevelRenderState().cameraRenderState.viewRotationMatrix, event.getLevelRenderState().cameraRenderState.pos);
     }
 
     @SubscribeEvent
@@ -109,7 +110,7 @@ public final class NeoForgeClient {
     @SubscribeEvent
     public static void afterTranslucents(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures event) {
         EffectManager.drawInLevel(event.getRenderPass());
-        ForcefieldShader.draw(event.getRenderPass(), event.getModelViewMatrix(), event.getLevelRenderState().cameraRenderState.pos);
+        ForcefieldShader.draw(event.getRenderPass());
     }
 
     private static final java.util.UUID PREVIEW_ID = java.util.UUID.fromString("00000000-0000-4000-8000-0a4ceff1e1d0");

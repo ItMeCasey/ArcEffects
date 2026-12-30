@@ -58,6 +58,8 @@ public final class ForcefieldShader {
         GpuBuffer vertices;
         int quadCount;
         boolean dirty = true;
+        com.mojang.renderpearl.api.buffers.GpuBufferSlice preparedTransforms;
+        boolean visibleThisFrame;
 
         Entry(List<ForcefieldMesh.Quad> quads, ForcefieldConfig config) {
             this.quads = quads;
@@ -192,7 +194,8 @@ public final class ForcefieldShader {
         return FIELDS.size();
     }
 
-    public static synchronized void draw(RenderPass pass, Matrix4fc viewRotation, Vec3 camera) {
+    /** Uploads dirty vertex buffers and prepares per-frame uniforms. Must be called outside an active RenderPass. */
+    public static synchronized void upload(Matrix4fc viewRotation, Vec3 camera) {
         if (FIELDS.isEmpty()) {
             return;
         }
@@ -204,38 +207,22 @@ public final class ForcefieldShader {
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float time = (float) ((level.getGameTime() + partial) / 20.0);
 
-        var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         int maxQuads = 0;
         for (Entry e : FIELDS.values()) {
             e.ensureUploaded();
-            maxQuads = Math.max(maxQuads, e.quadCount);
-        }
-        if (maxQuads == 0) {
-            return;
-        }
-        indices.requestIndexCount(maxQuads * 6);
-        var indexBuffer = indices.getBuffer(maxQuads * 6);
-
-        pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
-        RenderSystem.bindDefaultUniforms(pass);
-        pass.setIndexBuffer(indexBuffer, indices.type());
-
-        for (Entry e : FIELDS.values()) {
+            e.visibleThisFrame = false;
             if (e.quadCount == 0 || e.vertices == null) {
                 continue;
             }
-            ForcefieldConfig cfg = e.config;
-            float[] p = cfg.activeStyleParams();
-
-            // Distance-check simple visibility (skip very distant walls)
             double cx = (e.minX + e.maxX) * 0.5 - camera.x;
             double cy = (e.minY + e.maxY) * 0.5 - camera.y;
             double cz = (e.minZ + e.maxZ) * 0.5 - camera.z;
             if (cx * cx + cy * cy + cz * cz > 192 * 192) {
                 continue;
             }
+            ForcefieldConfig cfg = e.config;
+            float[] p = cfg.activeStyleParams();
 
-            // Optional entity proximity ripple: find nearest entity within rippleRadius
             float ripX = 0f, ripY = 0f, ripZ = 0f, ripPacked = 0f;
             if (cfg.rippleEnabled() && cfg.rippleStrength() > 0.001f) {
                 double r = cfg.rippleRadius();
@@ -275,14 +262,47 @@ public final class ForcefieldShader {
                     p[0], p[1], p[2], p[3],
                     p[4], p[5], (float) cfg.style().id(), (float) (cfg.color() & 0xFFFFFF)
             );
-
             Matrix4f modelView = new Matrix4f(viewRotation).translate(
                     (float) (e.originX - camera.x),
                     (float) (e.originY - camera.y),
                     (float) (e.originZ - camera.z)
             );
-            var transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, colorMod, secondaryCol, uniforms);
-            pass.setUniform("DynamicTransforms", transforms);
+            e.preparedTransforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, colorMod, secondaryCol, uniforms);
+            e.visibleThisFrame = true;
+            maxQuads = Math.max(maxQuads, e.quadCount);
+        }
+        if (maxQuads > 0) {
+            var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+            indices.requestIndexCount(maxQuads * 6);
+            indices.getBuffer(maxQuads * 6);
+        }
+    }
+
+    public static synchronized void draw(RenderPass pass) {
+        if (FIELDS.isEmpty()) {
+            return;
+        }
+        int maxQuads = 0;
+        for (Entry e : FIELDS.values()) {
+            if (e.visibleThisFrame && e.preparedTransforms != null && e.vertices != null) {
+                maxQuads = Math.max(maxQuads, e.quadCount);
+            }
+        }
+        if (maxQuads == 0) {
+            return;
+        }
+        var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+        var indexBuffer = indices.getBuffer(maxQuads * 6);
+
+        pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+        RenderSystem.bindDefaultUniforms(pass);
+        pass.setIndexBuffer(indexBuffer, indices.type());
+
+        for (Entry e : FIELDS.values()) {
+            if (!e.visibleThisFrame || e.preparedTransforms == null || e.vertices == null) {
+                continue;
+            }
+            pass.setUniform("DynamicTransforms", e.preparedTransforms);
             pass.setVertexBuffer(0, e.vertices.slice());
             pass.drawIndexed(e.quadCount * 6, 1, 0, 0, 0);
         }
