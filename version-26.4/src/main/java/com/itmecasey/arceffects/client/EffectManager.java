@@ -366,6 +366,8 @@ public final class EffectManager {
             inLevel = false;
             draw(pass);
         }
+        ForcefieldShader.draw(pass);
+        WorldFxShader.draw(pass);
     }
 
     public static void drawAfterPack(org.joml.Matrix4fc viewRotation) {
@@ -475,6 +477,8 @@ public final class EffectManager {
         if (now == null) {
             return;
         }
+        ForcefieldShader.upload(viewRotation, camera);
+        WorldFxShader.upload(viewRotation, camera);
         ItemFlights.submit(poseStack, collector, camera, partialTick);
         if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.showing()) {
             return;
