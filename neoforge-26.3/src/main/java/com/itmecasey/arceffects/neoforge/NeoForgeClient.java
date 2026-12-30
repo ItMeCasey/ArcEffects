@@ -168,9 +168,9 @@ public final class NeoForgeClient {
         var p = Minecraft.getInstance().player;
         if (p == null) return 0;
         for (int i = -1; i <= 1; i++) {
-            var top = new net.minecraft.world.phys.Vec3(p.getX() + i * 3.5, p.getY() + 14.0, p.getZ() - 6.0);
-            WorldFxShader.putLightShaft(java.util.UUID.randomUUID(), top, 15.0f, 3.2f, 0.25f, 0.1f,
-                    0xFFE4A8, 0xFFFFFF, 0.30f, 1.1f, 1.0f);
+            var top = new net.minecraft.world.phys.Vec3(p.getX() + i * 5.0, p.getY() + 20.0, p.getZ() - 8.0);
+            WorldFxShader.putLightShaft(java.util.UUID.randomUUID(), top, 22.0f, 5.2f, 0.28f, 0.12f,
+                    0xFFE4A8, 0xFFFFFF, 0.34f, 1.1f, 1.0f);
         }
         return 3;
     }
@@ -179,7 +179,7 @@ public final class NeoForgeClient {
         var p = Minecraft.getInstance().player;
         if (p == null) return 0;
         var pos = new net.minecraft.world.phys.Vec3(p.getX(), Math.floor(p.getY()), p.getZ() - 6.0);
-        WorldFxShader.putMist(java.util.UUID.randomUUID(), pos, 7.0f, 1.8f, 0xD8EEFF, 0xFF8C32, 0.42f, 1.0f, 1.0f, true);
+        WorldFxShader.putMist(java.util.UUID.randomUUID(), pos, 8.0f, 1.6f, 0xD8EEFF, 0xFFFFFF, 0.46f, 1.0f, 1.0f, false);
         return 1;
     }
 

@@ -121,12 +121,11 @@ void main() {
         }
         outAlpha = signal * fade * uOpacity;
     } else if (uMode == 1) {
-        // 1. VOLUMETRIC LIGHT SHAFTS / GOD RAYS (smooth 32-sided cone, front-face only!)
+        // 1. VOLUMETRIC LIGHT SHAFTS / GOD RAYS (wide soft crepuscular sunbeam)
         if (!gl_FrontFacing) discard;
-        float heightFade = smoothstep(0.0, 0.25, vLocalUV.y) * smoothstep(1.0, 0.65, vLocalUV.y);
-        // Smooth per-vertex normal interpolation gives silky zero-band edge falloff
-        float rimFade = pow(clamp(ndv, 0.0, 1.0), 2.2);
-        float streak = 0.72 + 0.28 * fbm(vec2(vWorldUV.x * 5.0 + t * 0.04, vLocalUV.y * 1.4 - t * 0.06));
+        float heightFade = smoothstep(0.0, 0.22, vLocalUV.y) * smoothstep(1.0, 0.72, vLocalUV.y);
+        float rimFade = pow(clamp(ndv, 0.0, 1.0), 1.3);
+        float streak = 0.70 + 0.30 * fbm(vec2(vWorldUV.x * 3.5 + t * 0.03, vLocalUV.y * 1.2 - t * 0.05));
 
         // Tiny crisp floating dust motes catching the beam
         vec2 mUV = vec2(vWorldUV.x * 16.0, vLocalUV.y * 18.0) + vec2(sin(t * 0.2) * 0.2, -t * 0.16);
@@ -139,7 +138,7 @@ void main() {
             mote = smoothstep(0.10, 0.015, length(mf)) * tw * rimFade * 0.75;
         }
         outCol = mix(primaryCol, secondaryCol, clamp(vLocalUV.y * 0.35 + mote * 0.6, 0.0, 1.0));
-        outAlpha = (rimFade * heightFade * streak * uOpacity * 0.72 + mote * 0.42 * heightFade);
+        outAlpha = (rimFade * heightFade * streak * uOpacity * 0.78 + mote * 0.42 * heightFade);
     } else if (uMode == 2) {
         // 2. GROUND MIST & STEAM VENTS (clean soft mist, no ember/dust dots!)
         if (vSubKind == 0) {

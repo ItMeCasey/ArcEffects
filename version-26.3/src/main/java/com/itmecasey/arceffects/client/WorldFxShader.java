@@ -214,8 +214,8 @@ public final class WorldFxShader {
         Vec3 axis = delta.normalize();
         Vec3 u = Math.abs(axis.x) < 0.8 ? new Vec3(1, 0, 0).cross(axis).normalize() : new Vec3(0, 0, 1).cross(axis).normalize();
         Vec3 v = axis.cross(u).normalize();
-        float rTop = width * 0.34f;
-        float rBot = width * 0.62f;
+        float rTop = width * 0.55f;
+        float rBot = width * 1.15f;
         List<Quad> quads = buildConeQuads(Vec3.ZERO, delta, u, v, rTop, rBot, 32, primaryColor, 0);
         ENTRIES.put(id, new Entry(Mode.LIGHT_SHAFT, quads, top.x, top.y, top.z, length, dustColor, opacity, intensity, speed, width, 1.0f, 10.0f, true));
     }
