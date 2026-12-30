@@ -137,3 +137,10 @@ dependencies {
         modLocalRuntime('com.blamejared.crafttweaker:CraftTweaker-fabric-1.21.1:21.0.38') { transitive = false }
     }
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

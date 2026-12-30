@@ -98,3 +98,10 @@ repositories {
 dependencies {
     implementation 'com.itmecasey:barelycore:26.4-fabric-2026.12.3'
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

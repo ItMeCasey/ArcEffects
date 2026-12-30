@@ -171,3 +171,10 @@ dependencies {
         runtimeOnly fg.deobf(project.dependencies.create('com.blamejared.crafttweaker:CraftTweaker-forge-1.20.1:14.0.60') { transitive = false })
     }
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

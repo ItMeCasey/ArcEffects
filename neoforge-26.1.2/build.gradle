@@ -135,3 +135,10 @@ dependencies {
         runtimeOnly 'curse.maven:better-advanced-tooltips-1637623:9148547'
     }
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

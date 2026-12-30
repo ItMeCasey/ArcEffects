@@ -119,3 +119,10 @@ if (project.hasProperty('compareDir')) {
         localRuntime fileTree(project.property('compareDir')) { include '*.jar' }
     }
 }
+
+java {
+    withSourcesJar()
+}
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
