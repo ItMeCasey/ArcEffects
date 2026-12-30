@@ -105,3 +105,12 @@ java {
 tasks.matching { it.name == 'sourcesJar' }.configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// Public API jar containing only com.itmecasey.arceffects.api.
+tasks.register('apiJar', Jar) {
+    archiveClassifier = 'api'
+    from(sourceSets.main.output) {
+        include 'com/itmecasey/arceffects/api/**'
+    }
+}
+tasks.named('assemble') { dependsOn('apiJar') }
