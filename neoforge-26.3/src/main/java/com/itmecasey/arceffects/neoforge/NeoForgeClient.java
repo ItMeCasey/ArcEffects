@@ -4,6 +4,7 @@ import com.itmecasey.arceffects.ArcEffectsMod;
 import com.itmecasey.arceffects.client.ArcClouds;
 import com.itmecasey.arceffects.client.ArcParticles;
 import com.itmecasey.arceffects.client.ForcefieldShader;
+import com.itmecasey.arceffects.client.GodRaysShader;
 import com.itmecasey.arceffects.client.WorldFxShader;
 import com.itmecasey.arceffects.core.Clouds;
 import com.itmecasey.arceffects.core.ForcefieldConfig;
@@ -46,6 +47,8 @@ public final class NeoForgeClient {
         event.registerPipeline(com.itmecasey.arceffects.client.CloudShader.VIEW_PIPELINE);
         event.registerPipeline(ForcefieldShader.PIPELINE);
         event.registerPipeline(WorldFxShader.PIPELINE);
+        event.registerPipeline(WorldFxShader.ADDITIVE_PIPELINE);
+        event.registerPipeline(GodRaysShader.PIPELINE);
         event.registerPipeline(RenderTypes.SOFT_OCCLUDER_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_GLOW_PIPELINE);
         event.registerPipeline(RenderTypes.PACK_SHADE_PIPELINE);
@@ -108,6 +111,7 @@ public final class NeoForgeClient {
     @SubscribeEvent
     public static void afterLevel(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) {
         EffectManager.drawAfterPack(event.getModelViewMatrix());
+        GodRaysShader.draw(event.getModelViewMatrix(), event.getLevelRenderState().cameraRenderState.projectionMatrix);
     }
 
     @SubscribeEvent
@@ -129,11 +133,16 @@ public final class NeoForgeClient {
                 .then(domeNode)
                 .then(Commands.literal("sonar").executes(context -> showcaseSonar()))
                 .then(Commands.literal("rays").executes(context -> showcaseRays()))
+                .then(Commands.literal("godrays")
+                        .then(Commands.literal("on").executes(context -> { GodRaysShader.setEnabled(true); return 1; }))
+                        .then(Commands.literal("off").executes(context -> { GodRaysShader.setEnabled(false); return 1; }))
+                        .executes(context -> { GodRaysShader.setEnabled(!GodRaysShader.isEnabled()); return 1; }))
                 .then(Commands.literal("mist").executes(context -> showcaseMist()))
                 .then(Commands.literal("water").executes(context -> showcaseWater()))
                 .then(Commands.literal("clear").executes(context -> {
                     ForcefieldShader.clear();
                     WorldFxShader.clear();
+                    GodRaysShader.setEnabled(false);
                     return 1;
                 })));
     }

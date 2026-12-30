@@ -65,6 +65,16 @@ public final class WorldFxShader {
             .withCull(false)
             .build();
 
+    public static final RenderPipeline ADDITIVE_PIPELINE = RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("arceffects", "pipeline/world_fx_additive"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("arceffects", "core/world_fx"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("arceffects", "core/world_fx"))
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .build();
+
     private static final int STRIDE = 36;
     private static final Map<UUID, Entry> ENTRIES = new LinkedHashMap<>();
     private static ClientLevel lastLevel;
@@ -399,11 +409,22 @@ public final class WorldFxShader {
         }
         var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         var indexBuffer = indices.getBuffer(maxQuads * 6);
-        pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
         RenderSystem.bindDefaultUniforms(pass);
         pass.setIndexBuffer(indexBuffer, indices.type());
+        // Translucent pass (sonar, mist, water)
+        pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
         for (Entry e : ENTRIES.values()) {
-            if (!e.visibleThisFrame || e.preparedTransforms == null || e.vertices == null) {
+            if (!e.visibleThisFrame || e.preparedTransforms == null || e.vertices == null || e.mode == Mode.LIGHT_SHAFT) {
+                continue;
+            }
+            pass.setUniform("DynamicTransforms", e.preparedTransforms);
+            pass.setVertexBuffer(0, e.vertices.slice());
+            pass.drawIndexed(e.quadCount * 6, 1, 0, 0, 0);
+        }
+        // Pure additive pass (placeable light shafts never muddy dark skies!)
+        pass.setPipeline(RenderSystem.getCompiledPipeline(ADDITIVE_PIPELINE));
+        for (Entry e : ENTRIES.values()) {
+            if (!e.visibleThisFrame || e.preparedTransforms == null || e.vertices == null || e.mode != Mode.LIGHT_SHAFT) {
                 continue;
             }
             pass.setUniform("DynamicTransforms", e.preparedTransforms);
