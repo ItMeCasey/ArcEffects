@@ -59,8 +59,6 @@ public final class NeoForgeClient {
     public static void geometry(SubmitCustomGeometryEvent event) {
         EffectManager.submit(event.getPoseStack(), event.getSubmitNodeCollector(), event.getLevelRenderState().cameraRenderState.pos, event.getLevelRenderState().cameraRenderState.viewRotationMatrix,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
-        ForcefieldShader.upload(event.getLevelRenderState().cameraRenderState.viewRotationMatrix, event.getLevelRenderState().cameraRenderState.pos);
-        WorldFxShader.upload(event.getLevelRenderState().cameraRenderState.viewRotationMatrix, event.getLevelRenderState().cameraRenderState.pos);
     }
 
     @SubscribeEvent
@@ -117,8 +115,6 @@ public final class NeoForgeClient {
     @SubscribeEvent
     public static void afterTranslucents(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterTranslucentFeatures event) {
         EffectManager.drawInLevel(event.getRenderPass());
-        ForcefieldShader.draw(event.getRenderPass());
-        WorldFxShader.draw(event.getRenderPass());
     }
 
     /** {@code /arcshowcase bridge|dome|sonar|rays|mist|water|clear} previews the 6 new shader effects. */
