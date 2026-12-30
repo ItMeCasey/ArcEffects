@@ -182,24 +182,31 @@ public record ForcefieldConfig(
 
     /** Returns the 6 packed float uniforms for the active style. */
     public float[] activeStyleParams() {
-        return switch (style) {
-            case HEX_LATTICE -> new float[] {
-                    hex.hexScale(), hex.lineWidth(), hex.pulseSpeed(),
-                    hex.pulseWidth(), hex.pulseAngle(), hex.pulseIntensity()
-            };
-            case AURORA_VEIL -> new float[] {
-                    aurora.ribbonFrequency(), aurora.warpAmplitude(), aurora.softness(),
-                    aurora.flowAngle(), aurora.colorShift(), aurora.sparkle()
-            };
-            case PRISMATIC_SHIMMER -> new float[] {
-                    prismatic.swirlScale(), prismatic.warpStrength(), prismatic.bandFrequency(),
-                    prismatic.iridescence(), prismatic.fresnelBias(), prismatic.shimmerSpeed()
-            };
-            case PARTICLE_MATRIX -> new float[] {
-                    matrix.gridDensity(), matrix.dotSize(), matrix.streamDensity(),
-                    matrix.streamSpeed(), matrix.direction(), matrix.sparkIntensity()
-            };
-        };
+        float[] out = new float[6];
+        copyActiveStyleParams(out);
+        return out;
+    }
+
+    /** Writes the 6 packed float uniforms for the active style into {@code out} without allocating. */
+    public void copyActiveStyleParams(float[] out) {
+        switch (style) {
+            case HEX_LATTICE -> {
+                out[0] = hex.hexScale(); out[1] = hex.lineWidth(); out[2] = hex.pulseSpeed();
+                out[3] = hex.pulseWidth(); out[4] = hex.pulseAngle(); out[5] = hex.pulseIntensity();
+            }
+            case AURORA_VEIL -> {
+                out[0] = aurora.ribbonFrequency(); out[1] = aurora.warpAmplitude(); out[2] = aurora.softness();
+                out[3] = aurora.flowAngle(); out[4] = aurora.colorShift(); out[5] = aurora.sparkle();
+            }
+            case PRISMATIC_SHIMMER -> {
+                out[0] = prismatic.swirlScale(); out[1] = prismatic.warpStrength(); out[2] = prismatic.bandFrequency();
+                out[3] = prismatic.iridescence(); out[4] = prismatic.fresnelBias(); out[5] = prismatic.shimmerSpeed();
+            }
+            case PARTICLE_MATRIX -> {
+                out[0] = matrix.gridDensity(); out[1] = matrix.dotSize(); out[2] = matrix.streamDensity();
+                out[3] = matrix.streamSpeed(); out[4] = matrix.direction(); out[5] = matrix.sparkIntensity();
+            }
+        }
     }
 
     public ForcefieldConfig style(Style v) {

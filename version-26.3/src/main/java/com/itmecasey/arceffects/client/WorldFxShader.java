@@ -198,8 +198,8 @@ public final class WorldFxShader {
                     if (!state.isCollisionShapeFullBlock(level, pos)) {
                         continue;
                     }
-                    String key = state.getBlock().getDescriptionId();
-                    int subKind = key.contains("ore") || key.contains("diamond") || key.contains("gold") || key.contains("emerald") ? 1 : 0;
+                    String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+                    int subKind = path.contains("_ore") || path.contains("diamond") || path.contains("ancient_debris") ? 1 : 0;
                     float x0 = (float) (pos.getX() - ox), y0 = (float) (pos.getY() - oy), z0 = (float) (pos.getZ() - oz);
                     for (Direction dir : Direction.values()) {
                         adj.setWithOffset(pos, dir);
@@ -331,6 +331,10 @@ public final class WorldFxShader {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
+            if (lastLevel != null) {
+                lastLevel = null;
+                clear();
+            }
             return;
         }
         if (level != lastLevel) {

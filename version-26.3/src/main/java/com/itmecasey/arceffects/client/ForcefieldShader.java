@@ -55,6 +55,7 @@ public final class ForcefieldShader {
     private static final Matrix4f SCRATCH_UNIFORMS = new Matrix4f();
     private static final Matrix4f SCRATCH_MODEL_VIEW = new Matrix4f();
     private static final java.util.Set<Integer> SCRATCH_SEEN_IDS = new java.util.HashSet<>();
+    private static final float[] SCRATCH_PARAMS = new float[6];
 
     private static final class Entry {
         final List<ForcefieldMesh.Quad> quads;
@@ -243,6 +244,10 @@ public final class ForcefieldShader {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
+            if (lastLevel != null) {
+                lastLevel = null;
+                clear();
+            }
             return;
         }
         if (level != lastLevel) {
@@ -267,7 +272,8 @@ public final class ForcefieldShader {
                 continue;
             }
             ForcefieldConfig cfg = e.config;
-            float[] p = cfg.activeStyleParams();
+            cfg.copyActiveStyleParams(SCRATCH_PARAMS);
+            float[] p = SCRATCH_PARAMS;
 
             float ripX = 0f, ripY = 0f, ripZ = 0f, ripPacked = 0f;
             if (cfg.rippleEnabled() && cfg.rippleStrength() > 0.001f) {

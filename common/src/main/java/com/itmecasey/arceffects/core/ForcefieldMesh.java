@@ -37,7 +37,7 @@ public final class ForcefieldMesh {
      * One rendered quad with world-space corners, outward normal, continuous plane-space UV bounds,
      * and outer-edge bitmask ({@code bit 0 = -U, bit 1 = +U, bit 2 = -V, bit 3 = +V}).
      *
-     * @param x vertices in world coordinates: 4 corners {@code [0..3]}, each {@code (x, y, z)}
+     * @param positions vertices in world coordinates: 4 corners {@code [0..3]}, each {@code (x, y, z)}
      */
     public record Quad(
             float[] positions,
