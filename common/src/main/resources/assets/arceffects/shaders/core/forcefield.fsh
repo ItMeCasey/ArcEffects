@@ -27,8 +27,8 @@ layout(location = 0) out vec4 fragColor;
 // ColorModulator = (rippleRelX, rippleRelY, rippleRelZ, rippleStrengthAndRadius)
 //                  where strength = fract(w) * 4.0 and radius = floor(w) * 0.25 (or w == 0 when disabled)
 
-vec3 unpackRgb(float packed) {
-    int c = int(packed + 0.5);
+vec3 unpackRgb(float packedRgb) {
+    int c = int(packedRgb + 0.5);
     return vec3(float((c >> 16) & 255), float((c >> 8) & 255), float(c & 255)) / 255.0;
 }
 
