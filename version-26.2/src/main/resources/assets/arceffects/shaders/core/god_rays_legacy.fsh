@@ -7,6 +7,7 @@ out vec4 fragColor;
 
 // Real scene depth buffer (Reverse-Z in MC 26.3: sky = 0.0, solid geometry > 0.0)
 uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
 
 // DynamicTransforms packing:
 // TextureMat[0] = (sunScreenX, sunScreenY, sunFacingWeight, intensity)
@@ -50,7 +51,7 @@ void main() {
         if (sampleUV.x < 0.0 || sampleUV.x > 1.0 || sampleUV.y < 0.0 || sampleUV.y > 1.0) {
             break;
         }
-        float depth = texture(Sampler0, sampleUV).r;
+        float depth = max(texture(Sampler0, sampleUV).r, texture(Sampler1, sampleUV).r);
         // Reverse-Z: sky pixels sit at ~0.0; solid terrain, trees, buildings, and window frames are > 0.0
         float isSky = depth < 0.00025 ? 1.0 : 0.0;
 
