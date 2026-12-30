@@ -1,4 +1,4 @@
-package com.itmecasey.arceffects.api;
+package com.itmecasey.arceffects.api.client;
 
 import com.itmecasey.arceffects.client.ForcefieldShader;
 import com.itmecasey.arceffects.core.ForcefieldConfig;

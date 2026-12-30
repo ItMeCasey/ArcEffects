@@ -49,6 +49,12 @@ public final class ForcefieldShader {
 
     private static final int STRIDE = 36;
     private static final Map<UUID, Entry> FIELDS = new LinkedHashMap<>();
+    private static ClientLevel lastLevel;
+    private static final Vector3f SCRATCH_SECONDARY = new Vector3f();
+    private static final Vector4f SCRATCH_COLOR_MOD = new Vector4f();
+    private static final Matrix4f SCRATCH_UNIFORMS = new Matrix4f();
+    private static final Matrix4f SCRATCH_MODEL_VIEW = new Matrix4f();
+    private static final java.util.Set<Integer> SCRATCH_SEEN_IDS = new java.util.HashSet<>();
 
     private static final class Entry {
         final List<ForcefieldMesh.Quad> quads;
@@ -219,6 +225,11 @@ public final class ForcefieldShader {
         if (level == null) {
             return;
         }
+        if (level != lastLevel) {
+            lastLevel = level;
+            clear();
+            return;
+        }
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float time = (float) ((level.getGameTime() + partial) / 20.0);
 
@@ -248,11 +259,11 @@ public final class ForcefieldShader {
                 double midX = (e.minX + e.maxX) * 0.5;
                 double midY = (e.minY + e.maxY) * 0.5;
                 double midZ = (e.minZ + e.maxZ) * 0.5;
-                java.util.Set<Integer> seenIds = new java.util.HashSet<>();
+                SCRATCH_SEEN_IDS.clear();
 
                 for (Entity ent : nearby) {
                     int eid = ent.getId();
-                    seenIds.add(eid);
+                    SCRATCH_SEEN_IDS.add(eid);
                     Vec3 ep = ent.getPosition(partial).add(0, ent.getBbHeight() * 0.5, 0);
                     double clampedX = Math.max(e.minX, Math.min(e.maxX, ep.x));
                     double clampedY = Math.max(e.minY, Math.min(e.maxY, ep.y));
@@ -278,7 +289,7 @@ public final class ForcefieldShader {
                         e.rippleStartTime = time;
                     }
                 }
-                e.lastEntitySide.keySet().retainAll(seenIds);
+                e.lastEntitySide.keySet().retainAll(SCRATCH_SEEN_IDS);
 
                 float ripDuration = 1.25f;
                 float age = time - e.rippleStartTime;
@@ -300,21 +311,21 @@ public final class ForcefieldShader {
             }
 
             int sec = cfg.secondaryColor() & 0xFFFFFF;
-            Vector3f secondaryCol = new Vector3f((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
-            Vector4f colorMod = new Vector4f(ripX, ripY, ripZ, ripPacked);
+            SCRATCH_SECONDARY.set((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
+            SCRATCH_COLOR_MOD.set(ripX, ripY, ripZ, ripPacked);
 
-            Matrix4f uniforms = new Matrix4f(
+            SCRATCH_UNIFORMS.set(
                     time, cfg.opacity(), cfg.intensity(), cfg.speed(),
                     cfg.scale(), cfg.edgeWidth(), cfg.edgeIntensity(), cfg.fresnelStrength(),
                     p[0], p[1], p[2], p[3],
                     p[4], p[5], (float) cfg.style().id(), (float) (cfg.color() & 0xFFFFFF)
             );
-            Matrix4f modelView = new Matrix4f(viewRotation).translate(
+            SCRATCH_MODEL_VIEW.set(viewRotation).translate(
                     (float) (e.originX - camera.x),
                     (float) (e.originY - camera.y),
                     (float) (e.originZ - camera.z)
             );
-            e.preparedTransforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, colorMod, secondaryCol, uniforms);
+            e.preparedTransforms = RenderSystem.getDynamicUniforms().writeTransform(SCRATCH_MODEL_VIEW, SCRATCH_COLOR_MOD, SCRATCH_SECONDARY, SCRATCH_UNIFORMS);
             e.visibleThisFrame = true;
             maxQuads = Math.max(maxQuads, e.quadCount);
         }
