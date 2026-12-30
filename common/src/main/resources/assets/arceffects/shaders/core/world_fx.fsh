@@ -121,12 +121,12 @@ void main() {
         }
         outAlpha = signal * fade * uOpacity;
     } else if (uMode == 1) {
-        // 1. VOLUMETRIC LIGHT SHAFTS / GOD RAYS (open 12-sided cone: zero center seam!)
-        // vLocalUV.y = bottom [0] to top [1], vWorldUV.x = circumference [0..1]
+        // 1. VOLUMETRIC LIGHT SHAFTS / GOD RAYS (smooth 32-sided cone, front-face only!)
+        if (!gl_FrontFacing) discard;
         float heightFade = smoothstep(0.0, 0.25, vLocalUV.y) * smoothstep(1.0, 0.65, vLocalUV.y);
-        // Soft silhouette fade: brightest facing camera, melts smoothly to 0 at edges with no bright center spike
-        float rimFade = pow(clamp(ndv, 0.0, 1.0), 1.65);
-        float streak = 0.68 + 0.32 * fbm(vec2(vWorldUV.x * 5.0 + t * 0.04, vLocalUV.y * 1.4 - t * 0.06));
+        // Smooth per-vertex normal interpolation gives silky zero-band edge falloff
+        float rimFade = pow(clamp(ndv, 0.0, 1.0), 2.2);
+        float streak = 0.72 + 0.28 * fbm(vec2(vWorldUV.x * 5.0 + t * 0.04, vLocalUV.y * 1.4 - t * 0.06));
 
         // Tiny crisp floating dust motes catching the beam
         vec2 mUV = vec2(vWorldUV.x * 16.0, vLocalUV.y * 18.0) + vec2(sin(t * 0.2) * 0.2, -t * 0.16);
@@ -134,42 +134,32 @@ void main() {
         vec2 mf = fract(mUV) - 0.5;
         float mh = hash21(mc);
         float mote = 0.0;
-        if (mh > 0.90) {
+        if (mh > 0.91) {
             float tw = 0.45 + 0.55 * sin(t * 2.6 + mh * 35.0);
-            mote = smoothstep(0.11, 0.015, length(mf)) * tw * rimFade * 0.85;
+            mote = smoothstep(0.10, 0.015, length(mf)) * tw * rimFade * 0.75;
         }
         outCol = mix(primaryCol, secondaryCol, clamp(vLocalUV.y * 0.35 + mote * 0.6, 0.0, 1.0));
-        outAlpha = (rimFade * heightFade * streak * uOpacity * 0.58 + mote * 0.45 * heightFade);
+        outAlpha = (rimFade * heightFade * streak * uOpacity * 0.72 + mote * 0.42 * heightFade);
     } else if (uMode == 2) {
-        // 2. GROUND MIST & STEAM VENTS
+        // 2. GROUND MIST & STEAM VENTS (clean soft mist, no ember/dust dots!)
         if (vSubKind == 0) {
             // Low terrain-hugging mist sheet
             float radial = length((vLocalUV - 0.5) * 2.0);
-            float softDisc = pow(max(0.0, 1.0 - clamp(radial, 0.0, 1.0)), 1.75);
+            float softDisc = pow(max(0.0, 1.0 - clamp(radial, 0.0, 1.0)), 1.8);
             vec2 mp = vWorldUV * 0.26 + vec2(t * 0.08, t * 0.04);
             float n1 = fbm(mp);
             float n2 = fbm(mp * 1.7 - vec2(t * 0.06, -t * 0.05) + 4.1);
             float cloud = smoothstep(0.28, 0.82, n1 * 0.65 + n2 * 0.45);
-            outCol = mix(primaryCol, secondaryCol, n2 * 0.25);
+            outCol = mix(primaryCol, secondaryCol, n2 * 0.18);
             outAlpha = softDisc * cloud * uOpacity;
         } else {
-            // Smooth cylindrical rising steam plume (zero X-intersection line!)
-            float rimFade = pow(clamp(ndv, 0.0, 1.0), 1.55);
-            float heightFade = smoothstep(0.0, 0.22, vLocalUV.y) * smoothstep(1.0, 0.12, vLocalUV.y);
-            float billow = fbm(vec2(vWorldUV.x * 3.8 + sin(t * 0.35) * 0.25, vLocalUV.y * 2.4 - t * 0.48));
-
-            // Tiny crisp warm ember sparks (not stretched giant dots)
-            vec2 eUV = vec2(vWorldUV.x * 18.0, vLocalUV.y * 16.0 - t * 1.3);
-            vec2 ec = floor(eUV);
-            vec2 ef = fract(eUV) - 0.5;
-            float eh = hash21(ec);
-            float ember = 0.0;
-            if (eh > 0.93 && vLocalUV.y < 0.72) {
-                float tw = 0.5 + 0.5 * sin(t * 4.2 + eh * 40.0);
-                ember = smoothstep(0.09, 0.012, length(ef)) * (1.0 - vLocalUV.y / 0.72) * tw;
-            }
-            outCol = mix(primaryCol, secondaryCol, clamp(ember * 1.25, 0.0, 1.0));
-            outAlpha = (rimFade * heightFade * (0.35 + 0.7 * billow) * uOpacity * 0.52 + ember * 0.95);
+            // Smooth front-face-only rising steam wisp (zero banding, zero particles)
+            if (!gl_FrontFacing) discard;
+            float rimFade = pow(clamp(ndv, 0.0, 1.0), 2.4);
+            float heightFade = smoothstep(0.0, 0.26, vLocalUV.y) * smoothstep(1.0, 0.08, vLocalUV.y);
+            float billow = fbm(vec2(vWorldUV.x * 4.0 + sin(t * 0.3) * 0.25, vLocalUV.y * 2.4 - t * 0.45));
+            outCol = primaryCol;
+            outAlpha = rimFade * heightFade * (0.35 + 0.65 * billow) * uOpacity * 0.68;
         }
     } else {
         // 3. WATER CAUSTICS & SPLASH RIPPLES

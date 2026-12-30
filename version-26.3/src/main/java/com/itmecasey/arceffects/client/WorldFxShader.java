@@ -73,7 +73,10 @@ public final class WorldFxShader {
     private static final Matrix4f SCRATCH_UNIFORMS = new Matrix4f();
     private static final Matrix4f SCRATCH_MODEL_VIEW = new Matrix4f();
 
-    private record Quad(float[] pos, float[] uv, float nx, float ny, float nz, int rgb, int subKind) {
+    private record Quad(float[] pos, float[] uv, float[] normals, int rgb, int subKind) {
+        Quad(float[] pos, float[] uv, float nx, float ny, float nz, int rgb, int subKind) {
+            this(pos, uv, new float[] {nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz}, rgb, subKind);
+        }
     }
 
     private static final class Entry {
@@ -133,8 +136,8 @@ public final class WorldFxShader {
             for (Quad q : quads) {
                 int c = q.rgb & 0xFFFFFF;
                 int abgr = 0xFF000000 | (c >> 16 & 0xFF) | (c & 0xFF00) | ((c & 0xFF) << 16);
-                int norm = packNormal(q.nx, q.ny, q.nz);
                 for (int i = 0; i < 4; i++) {
+                    int norm = packNormal(q.normals[i * 3], q.normals[i * 3 + 1], q.normals[i * 3 + 2]);
                     buf.putFloat(q.pos[i * 3]);
                     buf.putFloat(q.pos[i * 3 + 1]);
                     buf.putFloat(q.pos[i * 3 + 2]);
@@ -213,7 +216,7 @@ public final class WorldFxShader {
         Vec3 v = axis.cross(u).normalize();
         float rTop = width * 0.34f;
         float rBot = width * 0.62f;
-        List<Quad> quads = buildConeQuads(Vec3.ZERO, delta, u, v, rTop, rBot, 14, primaryColor, 0);
+        List<Quad> quads = buildConeQuads(Vec3.ZERO, delta, u, v, rTop, rBot, 32, primaryColor, 0);
         ENTRIES.put(id, new Entry(Mode.LIGHT_SHAFT, quads, top.x, top.y, top.z, length, dustColor, opacity, intensity, speed, width, 1.0f, 10.0f, true));
     }
 
@@ -235,11 +238,11 @@ public final class WorldFxShader {
                     0f, 1f, 0f, mistColor, 0));
         }
         if (includeVent) {
-            float rBot = Math.max(0.55f, radius * 0.14f);
-            float rTop = Math.max(1.3f, radius * 0.32f);
-            float vh = Math.max(3.2f, height * 2.8f);
+            float rBot = Math.max(0.75f, radius * 0.16f);
+            float rTop = Math.max(1.5f, radius * 0.34f);
+            float vh = Math.max(2.6f, height * 2.2f);
             quads.addAll(buildConeQuads(new Vec3(0, vh, 0), new Vec3(0, -vh, 0),
-                    new Vec3(1, 0, 0), new Vec3(0, 0, 1), rTop, rBot, 14, mistColor, 1));
+                    new Vec3(1, 0, 0), new Vec3(0, 0, 1), rTop, rBot, 32, mistColor, 1));
         }
         ENTRIES.put(id, new Entry(Mode.GROUND_MIST, quads, center.x, center.y, center.z, radius, emberColor, opacity, intensity, speed, 1f, 1f, 10f, true));
     }
@@ -406,7 +409,12 @@ public final class WorldFxShader {
             Vec3 b1 = bot.add(d1.scale(rBot));
             Vec3 t1 = top.add(d1.scale(rTop));
             Vec3 t0 = top.add(d0.scale(rTop));
-            Vec3 n = d0.add(d1).normalize();
+            float[] smoothNormals = {
+                    (float) d0.x, (float) d0.y, (float) d0.z,
+                    (float) d1.x, (float) d1.y, (float) d1.z,
+                    (float) d1.x, (float) d1.y, (float) d1.z,
+                    (float) d0.x, (float) d0.y, (float) d0.z
+            };
             out.add(new Quad(
                     new float[] {
                             (float) b0.x, (float) b0.y, (float) b0.z,
@@ -415,7 +423,7 @@ public final class WorldFxShader {
                             (float) t0.x, (float) t0.y, (float) t0.z
                     },
                     new float[] {u0, 0f, u1, 0f, u1, 1f, u0, 1f},
-                    (float) n.x, (float) n.y, (float) n.z, rgb, subKind));
+                    smoothNormals, rgb, subKind));
         }
         return out;
     }
