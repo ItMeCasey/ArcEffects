@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -190,18 +189,19 @@ public final class Triggers {
             return false;
         }
         return want.startsWith("#") ? stack.is(TagKey.create(Registries.ITEM, ResourceIds.of(want.substring(1))))
-                : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(want);
+                : stack.getItemHolder().unwrapKey().map(k -> k.location().toString().equals(want)).orElse(false);
     }
 
     private static boolean isBlock(BlockState state, String want) {
         return want.startsWith("#") ? state.is(TagKey.create(Registries.BLOCK, ResourceIds.of(want.substring(1))))
-                : BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(want);
+                : state.getBlockHolder().unwrapKey().map(k -> k.location().toString().equals(want)).orElse(false);
     }
 
     private static boolean isEntity(Entity entity, String want) {
+        var reg = entity.level().registryAccess().registryOrThrow(Registries.ENTITY_TYPE);
         return want.startsWith("#")
-                ? BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(entity.getType()).is(TagKey.create(Registries.ENTITY_TYPE, ResourceIds.of(want.substring(1))))
-                : BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals(want);
+                ? reg.wrapAsHolder(entity.getType()).is(TagKey.create(Registries.ENTITY_TYPE, ResourceIds.of(want.substring(1))))
+                : String.valueOf(reg.getKey(entity.getType())).equals(want);
     }
 
     private static void fire(String id, TriggerDef t, Happening what) {

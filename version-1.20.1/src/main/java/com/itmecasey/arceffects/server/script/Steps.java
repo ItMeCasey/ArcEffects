@@ -11,7 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.ResourceKey;
@@ -131,7 +130,7 @@ final class Steps {
                 }
             }
             case POTION -> {
-                var effect = BuiltInRegistries.MOB_EFFECT.getOptional(ResourceIds.of(layer.id));
+                var effect = level.registryAccess().registryOrThrow(Registries.MOB_EFFECT).getOptional(ResourceIds.of(layer.id));
                 if (effect.isEmpty()) {
                     complain(running.id + ": there is no status effect called " + layer.id);
                     return;

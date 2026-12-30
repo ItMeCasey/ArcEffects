@@ -10,7 +10,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.VibrationParticleOption;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -54,8 +54,13 @@ public final class ArcParticles {
 
     /** Takes over a particle vanilla is about to create. Returns false to let vanilla have it. */
     public static boolean take(ParticleOptions options, double x, double y, double z, double xd, double yd, double zd) {
+        ClientLevel now = Minecraft.getInstance().level;
+        if (now == null) {
+            return false;
+        }
+        var particleReg = now.registryAccess().registryOrThrow(Registries.PARTICLE_TYPE);
         if (suppressVanillaFire) {
-            ResourceLocation fireId = BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
+            ResourceLocation fireId = particleReg.getKey(options.getType());
             if (fireId != null && fireId.getNamespace().equals("minecraft")) {
                 switch (fireId.getPath()) {
                     case "flame", "soul_fire_flame", "smoke", "campfire_cosy_smoke", "campfire_signal_smoke" -> {
@@ -71,13 +76,12 @@ public final class ArcParticles {
         if (!enabled) {
             return false;
         }
-        ResourceLocation id = BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
+        ResourceLocation id = particleReg.getKey(options.getType());
         if (id == null || !id.getNamespace().equals("minecraft")) {
             return false;
         }
         Motes.Type type = Motes.TYPES.get(id.getPath());
-        ClientLevel now = Minecraft.getInstance().level;
-        if (type == null || now == null) {
+        if (type == null) {
             return false;
         }
         int color = -1;

@@ -19,7 +19,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -125,7 +124,7 @@ public final class WorldFxShader {
                     pos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
                     BlockState state = level.getBlockState(pos);
                     if (!state.isCollisionShapeFullBlock(level, pos)) continue;
-                    String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+                    String path = state.getBlockHolder().unwrapKey().map(k -> k.location().getPath()).orElse("");
                     int subKind = path.contains("_ore") || path.contains("diamond") || path.contains("ancient_debris") ? 1 : 0;
                     float x0 = (float) (pos.getX() - ox), y0 = (float) (pos.getY() - oy), z0 = (float) (pos.getZ() - oz);
                     for (Direction dir : Direction.values()) {
