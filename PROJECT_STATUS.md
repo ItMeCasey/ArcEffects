@@ -82,3 +82,7 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Jar check and server start with the log read, on 13 builds (w:1)
 - [x] Client start and joining a server with the log read, on 17 builds (the four Forge 26.x builds still log the mixin message of Barely Core) (w:2)
 - [x] Released as 2026.12.6 (w:1)
+
+## 2026.12.8 multi-forcefield uniform & level-join fix (17 builds)
+- [x] Fix MC 26.x DynamicUniforms.writeTransform reference-aliasing bug in ForcefieldShader, WorldFxShader, and GodRaysShader, plus first-frame level-join clear order across all 17 builds (w:3)
+- [ ] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)

@@ -54,10 +54,6 @@ public final class GodRaysShader {
     private static GpuTexture blankDepth;
     private static GpuTextureView blankDepthView;
 
-    private static final Matrix4f SCRATCH_UNIFORMS = new Matrix4f();
-    private static final Matrix4f SCRATCH_IDENTITY = new Matrix4f();
-    private static final Vector4f SCRATCH_COLOR = new Vector4f();
-    private static final Vector3f SCRATCH_ZERO = new Vector3f();
     private static final Vector4f SCRATCH_SUN = new Vector4f();
 
     private GodRaysShader() {
@@ -145,12 +141,13 @@ public final class GodRaysShader {
         // Time-of-day tint: golden sunset/sunrise, soft warm white midday, cool silver-blue moonlight
         float rain = level.getRainLevel(partial);
         float facingWeight = (float) Math.pow(Math.min(1f, dot), 1.4) * (1f - rain * 0.8f);
+        Vector4f rayColor;
         if (isNight) {
-            SCRATCH_COLOR.set(0.62f, 0.78f, 1.0f, 1.0f);
+            rayColor = new Vector4f(0.62f, 0.78f, 1.0f, 1.0f);
             facingWeight *= 0.65f;
         } else {
             float golden = Math.max(0f, 1f - elev * 2.2f);
-            SCRATCH_COLOR.set(1.0f, 0.94f - golden * 0.24f, 0.80f - golden * 0.40f, 1.0f);
+            rayColor = new Vector4f(1.0f, 0.94f - golden * 0.24f, 0.80f - golden * 0.40f, 1.0f);
         }
 
         var device = RenderSystem.getDevice();
@@ -165,13 +162,14 @@ public final class GodRaysShader {
             device.createCommandEncoder().writeToBuffer(quad.slice(), b);
         }
 
-        SCRATCH_UNIFORMS.set(
+        // Fresh JOML instances required: MC 26.x DynamicUniformStorage caches references for .equals() deduplication
+        Matrix4f uniforms = new Matrix4f(
                 sunU, sunV, facingWeight, intensity,
                 density, weight, decay, exposure,
                 0f, 0f, 0f, 0f,
                 0f, 0f, 0f, 0f
         );
-        var transforms = RenderSystem.getDynamicUniforms().writeTransform(SCRATCH_IDENTITY, SCRATCH_COLOR, SCRATCH_ZERO, SCRATCH_UNIFORMS);
+        var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(), rayColor, new Vector3f(), uniforms);
         var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         indices.requestIndexCount(6);
         var indexBuffer = indices.getBuffer(6);

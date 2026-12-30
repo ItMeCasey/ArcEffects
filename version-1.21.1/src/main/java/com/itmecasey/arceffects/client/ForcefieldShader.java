@@ -170,7 +170,6 @@ public final class ForcefieldShader {
     }
 
     public static synchronized void draw(Matrix4fc viewRotation, Vec3 camera) {
-        if (FIELDS.isEmpty()) return;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -181,10 +180,12 @@ public final class ForcefieldShader {
             return;
         }
         if (level != lastLevel) {
+            if (lastLevel != null) {
+                clear();
+            }
             lastLevel = level;
-            clear();
-            return;
         }
+        if (FIELDS.isEmpty()) return;
         ShaderInstance sh = load();
         if (sh == null) return;
 

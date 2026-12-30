@@ -50,10 +50,6 @@ public final class ForcefieldShader {
     private static final int STRIDE = 36;
     private static final Map<UUID, Entry> FIELDS = new LinkedHashMap<>();
     private static ClientLevel lastLevel;
-    private static final Vector3f SCRATCH_SECONDARY = new Vector3f();
-    private static final Vector4f SCRATCH_COLOR_MOD = new Vector4f();
-    private static final Matrix4f SCRATCH_UNIFORMS = new Matrix4f();
-    private static final Matrix4f SCRATCH_MODEL_VIEW = new Matrix4f();
     private static final java.util.Set<Integer> SCRATCH_SEEN_IDS = new java.util.HashSet<>();
     private static final float[] SCRATCH_PARAMS = new float[6];
 
@@ -238,9 +234,6 @@ public final class ForcefieldShader {
 
     /** Uploads dirty vertex buffers and prepares per-frame uniforms. Must be called outside an active RenderPass. */
     public static synchronized void upload(Matrix4fc viewRotation, Vec3 camera) {
-        if (FIELDS.isEmpty()) {
-            return;
-        }
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
@@ -251,8 +244,12 @@ public final class ForcefieldShader {
             return;
         }
         if (level != lastLevel) {
+            if (lastLevel != null) {
+                clear();
+            }
             lastLevel = level;
-            clear();
+        }
+        if (FIELDS.isEmpty()) {
             return;
         }
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -336,22 +333,22 @@ public final class ForcefieldShader {
                 }
             }
 
+            // Fresh JOML instances required: MC 26.x DynamicUniformStorage caches references for .equals() deduplication
             int sec = cfg.secondaryColor() & 0xFFFFFF;
-            SCRATCH_SECONDARY.set((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
-            SCRATCH_COLOR_MOD.set(ripX, ripY, ripZ, ripPacked);
-
-            SCRATCH_UNIFORMS.set(
+            Vector3f secondaryCol = new Vector3f((sec >> 16 & 255) / 255f, (sec >> 8 & 255) / 255f, (sec & 255) / 255f);
+            Vector4f colorMod = new Vector4f(ripX, ripY, ripZ, ripPacked);
+            Matrix4f uniforms = new Matrix4f(
                     time, cfg.opacity(), cfg.intensity(), cfg.speed(),
                     cfg.scale(), cfg.edgeWidth(), cfg.edgeIntensity(), cfg.fresnelStrength(),
                     p[0], p[1], p[2], p[3],
                     p[4], p[5], (float) cfg.style().id(), (float) (cfg.color() & 0xFFFFFF)
             );
-            SCRATCH_MODEL_VIEW.set(viewRotation).translate(
+            Matrix4f modelView = new Matrix4f(viewRotation).translate(
                     (float) (e.originX - camera.x),
                     (float) (e.originY - camera.y),
                     (float) (e.originZ - camera.z)
             );
-            e.preparedTransforms = RenderSystem.getDynamicUniforms().writeTransform(SCRATCH_MODEL_VIEW, SCRATCH_COLOR_MOD, SCRATCH_SECONDARY, SCRATCH_UNIFORMS);
+            e.preparedTransforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, colorMod, secondaryCol, uniforms);
             e.visibleThisFrame = true;
             maxQuads = Math.max(maxQuads, e.quadCount);
         }

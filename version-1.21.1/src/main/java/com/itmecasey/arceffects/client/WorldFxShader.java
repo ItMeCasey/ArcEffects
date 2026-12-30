@@ -209,14 +209,17 @@ public final class WorldFxShader {
     }
 
     public static synchronized void draw(Matrix4fc viewRotation, Vec3 camera) {
-        if (ENTRIES.isEmpty()) return;
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) {
             if (lastLevel != null) { lastLevel = null; clear(); }
             return;
         }
-        if (level != lastLevel) { lastLevel = level; clear(); return; }
+        if (level != lastLevel) {
+            if (lastLevel != null) { clear(); }
+            lastLevel = level;
+        }
+        if (ENTRIES.isEmpty()) return;
         ShaderInstance sh = load();
         if (sh == null) return;
 
