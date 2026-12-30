@@ -201,23 +201,23 @@ public final class WorldFxShader {
         ENTRIES.put(id, new Entry(Mode.SONAR, quads, ox, oy, oz, r, oreAccentColor, opacity, intensity, speed, 2.2f, 1.0f, 3.8f, loop));
     }
 
-    /** Spawns a crossed volumetric light shaft / god ray beam starting at {@code top} and pointing down along {@code tiltX/tiltZ}. */
+    /** Spawns a smooth 12-sided volumetric light shaft cone starting at {@code top} and pointing down along {@code tiltX/tiltZ}. */
     public static synchronized void putLightShaft(UUID id, Vec3 top, float length, float width,
                                                   float tiltX, float tiltZ, int primaryColor, int dustColor,
                                                   float opacity, float intensity, float speed) {
         remove(id);
         Vec3 bot = top.add(tiltX * length, -length, tiltZ * length);
-        Vec3 axis = bot.subtract(top).normalize();
-        Vec3 side1 = Math.abs(axis.x) < 0.8 ? new Vec3(1, 0, 0).cross(axis).normalize() : new Vec3(0, 0, 1).cross(axis).normalize();
-        Vec3 side2 = axis.cross(side1).normalize();
-        float hw = width * 0.5f;
-        List<Quad> quads = new ArrayList<>(2);
-        quads.add(shaftQuad(side1, bot.subtract(top), hw, primaryColor));
-        quads.add(shaftQuad(side2, bot.subtract(top), hw, primaryColor));
+        Vec3 delta = bot.subtract(top);
+        Vec3 axis = delta.normalize();
+        Vec3 u = Math.abs(axis.x) < 0.8 ? new Vec3(1, 0, 0).cross(axis).normalize() : new Vec3(0, 0, 1).cross(axis).normalize();
+        Vec3 v = axis.cross(u).normalize();
+        float rTop = width * 0.34f;
+        float rBot = width * 0.62f;
+        List<Quad> quads = buildConeQuads(Vec3.ZERO, delta, u, v, rTop, rBot, 14, primaryColor, 0);
         ENTRIES.put(id, new Entry(Mode.LIGHT_SHAFT, quads, top.x, top.y, top.z, length, dustColor, opacity, intensity, speed, width, 1.0f, 10.0f, true));
     }
 
-    /** Spawns a low terrain-hugging mist patch with an optional rising steam/ember vent column. */
+    /** Spawns a low terrain-hugging mist patch with an optional smooth cylindrical steam/ember vent column. */
     public static synchronized void putMist(UUID id, Vec3 center, float radius, float height, int mistColor,
                                             int emberColor, float opacity, float intensity, float speed, boolean includeVent) {
         remove(id);
@@ -235,16 +235,11 @@ public final class WorldFxShader {
                     0f, 1f, 0f, mistColor, 0));
         }
         if (includeVent) {
-            float vw = Math.max(0.8f, radius * 0.32f);
-            float vh = Math.max(2.5f, height * 3.0f);
-            quads.add(new Quad(
-                    new float[] {-vw, 0f, 0f, vw, 0f, 0f, vw, vh, 0f, -vw, vh, 0f},
-                    new float[] {0f, 0f, vw * 2f, 0f, vw * 2f, vh, 0f, vh},
-                    0f, 0f, 1f, mistColor, 1));
-            quads.add(new Quad(
-                    new float[] {0f, 0f, -vw, 0f, 0f, vw, 0f, vh, vw, 0f, vh, -vw},
-                    new float[] {0f, 0f, vw * 2f, 0f, vw * 2f, vh, 0f, vh},
-                    1f, 0f, 0f, mistColor, 1));
+            float rBot = Math.max(0.55f, radius * 0.14f);
+            float rTop = Math.max(1.3f, radius * 0.32f);
+            float vh = Math.max(3.2f, height * 2.8f);
+            quads.addAll(buildConeQuads(new Vec3(0, vh, 0), new Vec3(0, -vh, 0),
+                    new Vec3(1, 0, 0), new Vec3(0, 0, 1), rTop, rBot, 14, mistColor, 1));
         }
         ENTRIES.put(id, new Entry(Mode.GROUND_MIST, quads, center.x, center.y, center.z, radius, emberColor, opacity, intensity, speed, 1f, 1f, 10f, true));
     }
@@ -394,14 +389,35 @@ public final class WorldFxShader {
         }
     }
 
-    private static Quad shaftQuad(Vec3 side, Vec3 delta, float hw, int rgb) {
-        float sx = (float) (side.x * hw), sy = (float) (side.y * hw), sz = (float) (side.z * hw);
-        float dx = (float) delta.x, dy = (float) delta.y, dz = (float) delta.z;
-        Vec3 n = side.cross(delta).normalize();
-        return new Quad(
-                new float[] {dx - sx, dy - sy, dz - sz, dx + sx, dy + sy, dz + sz, sx, sy, sz, -sx, -sy, -sz},
-                new float[] {0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f},
-                (float) n.x, (float) n.y, (float) n.z, rgb, 0);
+    private static List<Quad> buildConeQuads(Vec3 top, Vec3 delta, Vec3 u, Vec3 v,
+                                             float rTop, float rBot, int segments, int rgb, int subKind) {
+        List<Quad> out = new ArrayList<>(segments);
+        Vec3 bot = top.add(delta);
+        for (int i = 0; i < segments; i++) {
+            float u0 = i / (float) segments;
+            float u1 = (i + 1) / (float) segments;
+            double a0 = u0 * Math.PI * 2.0;
+            double a1 = u1 * Math.PI * 2.0;
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+            Vec3 d0 = u.scale(c0).add(v.scale(s0));
+            Vec3 d1 = u.scale(c1).add(v.scale(s1));
+            Vec3 b0 = bot.add(d0.scale(rBot));
+            Vec3 b1 = bot.add(d1.scale(rBot));
+            Vec3 t1 = top.add(d1.scale(rTop));
+            Vec3 t0 = top.add(d0.scale(rTop));
+            Vec3 n = d0.add(d1).normalize();
+            out.add(new Quad(
+                    new float[] {
+                            (float) b0.x, (float) b0.y, (float) b0.z,
+                            (float) b1.x, (float) b1.y, (float) b1.z,
+                            (float) t1.x, (float) t1.y, (float) t1.z,
+                            (float) t0.x, (float) t0.y, (float) t0.z
+                    },
+                    new float[] {u0, 0f, u1, 0f, u1, 1f, u0, 1f},
+                    (float) n.x, (float) n.y, (float) n.z, rgb, subKind));
+        }
+        return out;
     }
 
     private static Quad blockFaceQuad(float x0, float y0, float z0, int wx, int wy, int wz, Direction d, float e, int rgb, int subKind) {
