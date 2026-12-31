@@ -112,7 +112,7 @@ repositories {
     }
 }
 dependencies {
-    implementation 'com.itmecasey:barelycore:26.3-forge-2026.12.3'
+    implementation 'com.itmecasey:barelycore:26.3-forge-2026.12.36'
 }
 
 java {
