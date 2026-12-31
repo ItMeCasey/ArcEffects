@@ -128,11 +128,24 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// Public API jar containing only com.itmecasey.arceffects.api.
+// Public API jar containing com.itmecasey.arceffects.api and its public signature types.
+def apiIncludes = [
+    'com/itmecasey/arceffects/api/**',
+    'com/itmecasey/arceffects/core/Catalog*',
+    'com/itmecasey/arceffects/core/Clouds*',
+    'com/itmecasey/arceffects/core/ForcefieldConfig*',
+    'com/itmecasey/arceffects/core/ForcefieldMesh*',
+    'com/itmecasey/arceffects/core/Paths*',
+    'com/itmecasey/arceffects/core/Spec*',
+    'com/itmecasey/arceffects/core/Styles*',
+    'com/itmecasey/arceffects/core/Tune*',
+    'com/itmecasey/arceffects/net/PlayPayload*',
+    'com/itmecasey/arceffects/script/*.class',
+]
 tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
     from(sourceSets.main.output) {
-        include 'com/itmecasey/arceffects/api/**'
+        include apiIncludes
     }
 }
 tasks.named('assemble') { dependsOn('apiJar') }
