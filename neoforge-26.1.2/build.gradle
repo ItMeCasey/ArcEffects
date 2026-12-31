@@ -143,8 +143,8 @@ tasks.matching { it.name == 'sourcesJar' }.configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-// Public API jar containing com.itmecasey.arceffects.api and its public signature types.
-def apiIncludes = [
+// Public API jar, sources, and Javadoc containing com.itmecasey.arceffects.api and its public signature types.
+def apiClassIncludes = [
     'com/itmecasey/arceffects/api/**',
     'com/itmecasey/arceffects/core/Catalog*',
     'com/itmecasey/arceffects/core/Clouds*',
@@ -157,10 +157,37 @@ def apiIncludes = [
     'com/itmecasey/arceffects/net/PlayPayload*',
     'com/itmecasey/arceffects/script/*.class',
 ]
+def apiSourceIncludes = [
+    'com/itmecasey/arceffects/api/**/*.java',
+    'com/itmecasey/arceffects/core/Catalog.java',
+    'com/itmecasey/arceffects/core/Clouds.java',
+    'com/itmecasey/arceffects/core/ForcefieldConfig.java',
+    'com/itmecasey/arceffects/core/ForcefieldMesh.java',
+    'com/itmecasey/arceffects/core/Paths.java',
+    'com/itmecasey/arceffects/core/Spec.java',
+    'com/itmecasey/arceffects/core/Styles.java',
+    'com/itmecasey/arceffects/core/Tune.java',
+    'com/itmecasey/arceffects/net/PlayPayload.java',
+    'com/itmecasey/arceffects/script/*.java',
+]
 tasks.register('apiJar', Jar) {
     archiveClassifier = 'api'
     from(sourceSets.main.output) {
-        include apiIncludes
+        include apiClassIncludes
     }
+}
+tasks.register('apiSourcesJar', Jar) {
+    archiveClassifier = 'api-sources'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(sourceSets.main.allSource) {
+        include apiSourceIncludes
+    }
+}
+tasks.register('apiJavadoc', Javadoc) {
+    destinationDir = layout.buildDirectory.dir('docs/apiJavadoc').get().asFile
+    classpath = sourceSets.main.compileClasspath + sourceSets.main.output
+    source(sourceSets.main.allJava)
+    include apiSourceIncludes
+    failOnError = false
 }
 tasks.named('assemble') { dependsOn('apiJar') }

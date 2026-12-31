@@ -18,6 +18,6 @@
   ],
   "maven_api": {
     "artifact": "arceffects-api",
-    "package": "com/itmecasey/arceffects/api/"
+    "package": "com/itmecasey/arceffects/"
   }
 }
