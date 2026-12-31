@@ -86,3 +86,4 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 ## 2026.12.8 multi-forcefield uniform & level-join fix (17 builds)
 - [x] Fix MC 26.x DynamicUniforms.writeTransform reference-aliasing bug in ForcefieldShader, WorldFxShader, and GodRaysShader, plus first-frame level-join clear order across all 17 builds (w:3)
 - [x] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)
+- [x] Released as 2026.12.8 on GitHub, CurseForge as Beta (17 files) and our Maven (arceffects + arceffects-api) (w:2)
