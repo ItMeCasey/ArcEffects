@@ -179,6 +179,7 @@ tasks.register('apiJar', Jar) {
     }
 }
 tasks.register('apiSourcesJar', Jar) {
+    dependsOn(sourceSets.main.compileJavaTaskName)
     archiveClassifier = 'api-sources'
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(sourceSets.main.allSource) {
@@ -186,6 +187,7 @@ tasks.register('apiSourcesJar', Jar) {
     }
 }
 tasks.register('apiJavadoc', Javadoc) {
+    dependsOn(sourceSets.main.compileJavaTaskName)
     destinationDir = layout.buildDirectory.dir('docs/apiJavadoc').get().asFile
     classpath = sourceSets.main.compileClasspath + sourceSets.main.output
     source(sourceSets.main.allJava)
