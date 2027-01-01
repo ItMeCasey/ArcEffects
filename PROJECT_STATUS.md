@@ -94,4 +94,4 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Non-destructive real-time mesh slicing for dissolve and materialize on blocks, block entities and entities across all 17 builds (w:5)
 - [x] Four new outline style presets: outline_storm, outline_scan, outline_pulse and outline_glitch (w:3)
 - [x] Taller 3D multi-lobed cumulus volumetric clouds with early empty-space skip across all cloud shaders and fallback renderer (w:3)
-- [~] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)
+- [x] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)
