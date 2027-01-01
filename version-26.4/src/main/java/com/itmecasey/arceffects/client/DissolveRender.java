@@ -355,7 +355,19 @@ public final class DissolveRender {
         BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
         ModelBlockRenderer renderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), false, mc.getBlockColors());
         QuadRecorder rec = new QuadRecorder();
-        renderer.tesselateBlock(rec::putBlockBakedQuad, 0f, 0f, 0f, level, pos, state, model, state.getSeed(pos));
+        renderer.tesselateBlock((dx, dy, dz, quad, instance) -> {
+            var dir = quad.direction();
+            float nx = dir.getStepX(), ny = dir.getStepY(), nz = dir.getStepZ();
+            int overlay = instance.overlayCoords();
+            for (int i = 0; i < 4; i++) {
+                var p = quad.position(i);
+                long uv = quad.packedUV(i);
+                rec.addVertex(dx + p.x(), dy + p.y(), dz + p.z(), instance.getColor(i),
+                        net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
+                        net.minecraft.client.model.geom.builders.UVPair.unpackV(uv),
+                        overlay, instance.getLightCoords(i), nx, ny, nz);
+            }
+        }, 0f, 0f, 0f, level, pos, state, model, state.getSeed(pos));
         rec.finish();
         boolean translucent = !state.isSolidRender();
         BLOCK_CACHE.put(key, rec.build(state, translucent));
