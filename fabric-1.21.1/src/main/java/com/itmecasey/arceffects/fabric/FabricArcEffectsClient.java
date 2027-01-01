@@ -17,6 +17,8 @@ import net.minecraft.client.Minecraft;
 public final class FabricArcEffectsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((state, pos, level, ps, vc, random) ->
+                Minecraft.getInstance().getBlockRenderer().renderBatched(state, pos, level, ps, vc, false, random));
         RenderTypes.register();
         ArcEffectsClient.init();
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> EffectManager.submit(context.matrixStack(),

@@ -19,6 +19,9 @@ final class ForgeClient {
     }
 
     static void install() {
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((state, pos, level, ps, vc, random) ->
+                Minecraft.getInstance().getBlockRenderer().renderBatched(state, pos, level, ps, vc, false, random,
+                        net.minecraftforge.client.model.data.ModelData.EMPTY, null));
         ArcEffectsClient.init();
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
