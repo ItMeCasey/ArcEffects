@@ -181,6 +181,10 @@ public final class ForcefieldShader {
         pendingDraw = true;
     }
 
+    public static synchronized boolean hasPending() {
+        return pendingDraw && pendingCamera != null;
+    }
+
     public static synchronized void drawPending() {
         if (!pendingDraw || pendingCamera == null) {
             return;
