@@ -59,10 +59,20 @@ public final class Catalog {
     }
 
     static {
-        // every preset sounds like itself
-        PRESETS.replaceAll((name, spec) -> spec.sound(name.equals("smoke_column") || Classic.is(name) ? "" : name));
+        // every preset sounds like itself, or borrows the closest matching loop
+        PRESETS.replaceAll((name, spec) -> spec.sound(defaultSound(name)));
         // the ones made of light, fire or electricity light up the blocks around them; water, smoke and stains do not
         PRESETS.replaceAll((name, spec) -> spec.light(defaultLight(name)));
+    }
+
+    private static String defaultSound(String preset) {
+        return switch (preset) {
+            case "smoke_column" -> "";
+            case "outline_storm" -> "crackle";
+            case "outline_scan", "outline_pulse" -> "outline_arcs";
+            case "outline_glitch" -> "glitch";
+            default -> Classic.is(preset) ? "" : preset;
+        };
     }
 
     private static float defaultLight(String preset) {
@@ -74,9 +84,9 @@ public final class Catalog {
             case "flamethrower" -> 9;
             case "fire", "pillar", "torch" -> 8;
             case "lightning", "chain", "railgun", "shockwave", "burst", "dome", "vortex", "portal" -> 6;
-            case "plasma", "bezier", "helix", "ground_crawl", "charge_up" -> 5;
-            case "laser", "tether", "drain", "tractor", "glitch", "ricochet", "orbs", "web", "crackle", "outline_arcs", "orbit",
-                    "dissolve", "materialize", "candle", "pulse" -> 4;
+            case "plasma", "bezier", "helix", "ground_crawl", "charge_up", "outline_storm", "outline_pulse" -> 5;
+            case "laser", "tether", "drain", "tractor", "glitch", "ricochet", "orbs", "web", "crackle", "outline_arcs",
+                    "outline_scan", "outline_glitch", "orbit", "dissolve", "materialize", "candle", "pulse" -> 4;
             case "trail", "bullet" -> 3;
             default -> 0;
         };

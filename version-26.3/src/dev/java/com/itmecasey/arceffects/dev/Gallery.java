@@ -147,7 +147,7 @@ public final class Gallery {
             case "web" -> List.of(p(3.5, 1, 6), p(1.5, 3, 7), p(0.5, 0.8, 5), p(-1.5, 2.6, 6), p(-3, 1, 7));
             case "trail" -> List.of(p(-3.5, 2.6, 6), p(-2, 3.1, 6.3), p(-0.5, 2.9, 6.6), p(1, 2.1, 6.8), p(2.3, 1.4, 6.6), p(3.5, 1.1, 6), p(4.6, 1.4, 5.4));
             case "crackle", "orbit" -> List.of(p(0.2, 0, 3.7), p(0.8, 1.95, 4.3));
-            case "outline_arcs", "dissolve", "materialize" -> List.of(p(0, 0, 4), p(1, 1, 5));
+            case "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch", "dissolve", "materialize" -> List.of(p(0, 0, 4), p(1, 1, 5));
             default -> List.of(p(4.5, 1.6, 6), p(-4.5, 1.6, 6));
         };
     }
@@ -177,7 +177,7 @@ public final class Gallery {
             case "dome" -> "0.5 " + (g + 1.3) + " -0.5 0 12";
             case "pillar" -> "0.5 " + (g + 1.5) + " -7 0 -16";
             case "crackle", "orbit" -> "1.7 " + (g + 0.3) + " 1.2 25 8";
-            case "outline_arcs", "dissolve", "materialize" -> "1.9 " + (g + 0.3) + " 2 34 24";
+            case "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch", "dissolve", "materialize" -> "1.9 " + (g + 0.3) + " 2 34 24";
             case "charge_up" -> "0.5 " + (g + 0.1) + " 1 0 0";
             case "candle" -> "0.5 " + (g - 0.82) + " 2.55 0 12";
             case "torch" -> "0.5 " + (g - 0.1) + " 1.6 0 6";
@@ -200,12 +200,12 @@ public final class Gallery {
         switch (name) {
             case "ricochet" -> server("fill -8 " + g + " 10 8 " + (g + 3) + " 10 stone_bricks");
             case "crackle", "orbit" -> server("summon zombie 0.5 " + g + " 4 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[200f,0f],equipment:{head:{id:\"minecraft:leather_helmet\"}}}");
-            case "outline_arcs" -> server("setblock 0 " + g + " 4 crafting_table");
+            case "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch" -> server("setblock 0 " + g + " 4 crafting_table");
             case "candle" -> server("setblock 0 " + g + " 3 candle");
             case "torch" -> server("setblock 0 " + g + " 3 oak_fence");
             case "campfire" -> server("setblock 0 " + g + " 4 campfire[lit=false]");
             case "bonfire" -> server("fill -1 " + g + " 5 1 " + g + " 7 oak_log[axis=x]");
-            case "dissolve" -> server("setblock 0 " + g + " 4 amethyst_block");
+            case "dissolve", "materialize" -> server("setblock 0 " + g + " 4 amethyst_block");
             case "ground_crawl" -> server("fill -3 " + g + " 9 -2 " + g + " 10 stone", "fill 3 " + g + " 5 4 " + g + " 6 stone");
             default -> { }
         }
@@ -238,16 +238,21 @@ public final class Gallery {
                 }
                 then(2, () -> {
                     EffectManager.clear();
-                    props(base(name));
-                    frame(base(name));
+                    if (name.contains("#mob")) {
+                        props("crackle");
+                        frame("crackle");
+                    } else {
+                        props(base(name));
+                        frame(base(name));
+                    }
                 });
                 // long enough for the poof of the previous scene's mobs to clear
                 then(45, () -> {
                     var builder = ArcEffects.preset(base(name));
                     if (name.contains("@")) {
-                        builder.color(Integer.parseInt(name.substring(name.indexOf('@') + 1).split("~")[0], 16));
+                        builder.color(Integer.parseInt(name.substring(name.indexOf('@') + 1).split("[~#]")[0], 16));
                     }
-                    anchors(base(name)).forEach(builder::to);
+                    (name.contains("#mob") ? anchors("crackle") : anchors(base(name))).forEach(builder::to);
                     EffectManager.play(builder.message());
                 });
                 shot(name.contains("~") ? Integer.parseInt(name.substring(name.indexOf('~') + 1)) : ageFor(base(name)), time + "_" + name);
@@ -302,7 +307,7 @@ public final class Gallery {
 
     /** "fire@2070FF" is the fire preset in that color. */
     private static String base(String name) {
-        return name.split("[@~]")[0];
+        return name.split("[@~#]")[0];
     }
 
     /**
@@ -352,8 +357,13 @@ public final class Gallery {
         }
         List<Sky> skies = List.of(new Sky("1_fluffy", "fluffy", "noon", "clear", 40), new Sky("2_overcast", "overcast", "noon", "clear", 30),
                 new Sky("3_sunset", "sunset", "12300", "clear", 30), new Sky("4_swirl", "swirl", "noon", "clear", 30),
+                new Sky("4b_storm", "storm", "noon", "clear", 40),
                 new Sky("5_fluffy_rain", "fluffy", "noon", "rain", 160), new Sky("6_storm_thunder", "storm", "noon", "thunder", 160));
         then(5, () -> {
+            var options = Minecraft.getInstance().options;
+            options.framerateLimit().set(260);
+            options.enableVsync().set(false);
+            options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
             ArcClouds.off();
             server("time set noon", "weather clear", "tp @p 0.5 " + (g + 40) + " 0.5 25 -16");
         });

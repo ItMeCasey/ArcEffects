@@ -65,6 +65,7 @@ public final class EffectManager {
     /** Draw with Arc Effects' own shaders. A loader turns this on once it has hooked up the passes they need. */
     private static boolean shadersAvailable;
     private static boolean shader;
+    private static boolean anyDissolveActive;
 
     static boolean hasFlameNear(double x, double y, double z, double maxDistSq) {
         for (int i = 0, n = ACTIVE.size(); i < n; i++) {
@@ -467,6 +468,60 @@ public final class EffectManager {
         Active active = new Active(payload, now.getGameTime());
         active.sound = EffectSound.start(payload.spec().sound(), payload.spec().life(), () -> resolve(now, payload.anchors().get(0), 1));
         ACTIVE.add(active);
+        noteDissolve(now, payload);
+    }
+
+    private static void noteDissolve(ClientLevel now, PlayPayload payload) {
+        String fx = payload.spec().effect();
+        if ("dissolve".equals(fx) || "materialize".equals(fx)) {
+            anyDissolveActive = true;
+            syncDissolves(now, Minecraft.getInstance().gameRenderer.getMainCamera().position(), 0f);
+        }
+    }
+
+    public static void prepareFrame(float partialTick) {
+        if (!anyDissolveActive && !DissolveRender.hasActive()) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel now = mc.level;
+        if (now == null) {
+            anyDissolveActive = false;
+            DissolveRender.clear(null);
+            return;
+        }
+        reset(now);
+        anyDissolveActive = syncDissolves(now, mc.gameRenderer.getMainCamera().position(), partialTick);
+    }
+
+    private static boolean syncDissolves(ClientLevel now, Vec3 camera, float partialTick) {
+        long tick = now.getGameTime();
+        DissolveRender.beginSync(camera);
+        boolean found = false;
+        for (int i = 0, n = ACTIVE.size(); i < n; i++) {
+            Active active = ACTIVE.get(i);
+            String fx = active.play.spec().effect();
+            boolean mat = "materialize".equals(fx);
+            if (!mat && !"dissolve".equals(fx)) {
+                continue;
+            }
+            int life = active.play.spec().life();
+            double age = tick - active.start + partialTick;
+            double left = active.stopAt == Long.MAX_VALUE ? 1e6 : active.stopAt - tick - partialTick;
+            if (life > 0) {
+                left = Math.min(left, life - age);
+            }
+            if (left <= 0) {
+                continue;
+            }
+            found = true;
+            List<V> pts = points(now, active, partialTick, tick);
+            double progress = life <= 0 ? 0.0 : Math.max(0.0, Math.min(1.0, age / life));
+            float plane = com.itmecasey.arceffects.core.DissolveClipper.planeFor(mat, progress);
+            DissolveRender.recordEffect(now, active.play.anchors(), pts, plane, active.play.spec().color(), partialTick);
+        }
+        DissolveRender.endSync(now);
+        return found;
     }
 
     public static void stop(UUID id) {
@@ -494,6 +549,8 @@ public final class EffectManager {
     public static void clear() {
         ACTIVE.forEach(Active::silence);
         ACTIVE.clear();
+        anyDissolveActive = false;
+        DissolveRender.clear(Minecraft.getInstance().level);
         ForcefieldShader.clear();
         WorldFxShader.clear();
         GodRaysShader.setEnabled(false);
@@ -503,6 +560,8 @@ public final class EffectManager {
         if (level != now) {
             ACTIVE.forEach(Active::silence);
             ACTIVE.clear();
+            anyDissolveActive = false;
+            DissolveRender.clear(null);
             level = now;
         }
     }
@@ -519,6 +578,7 @@ public final class EffectManager {
         ForcefieldShader.upload(viewRotation, camera);
         WorldFxShader.upload(viewRotation, camera);
         ItemFlights.submit(poseStack, collector, camera, partialTick);
+        DissolveRender.submitBlocks(poseStack, collector, camera);
         if (ACTIVE.isEmpty() && !ArcParticles.any() && !ArcClouds.showing()) {
             return;
         }
@@ -634,18 +694,50 @@ public final class EffectManager {
         List<V> out = new ArrayList<>();
         String effect = active.play.spec().effect();
         boolean box = switch (effect) {
-            case "crackle", "outline_arcs", "orbit", "dissolve", "materialize" -> true;
+            case "crackle", "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch",
+                    "orbit", "dissolve", "materialize" -> true;
             default -> false;
         };
-        // one entity anchor on a box effect means the entity's whole box
-        if (box && anchors.size() == 1 && anchors.get(0).kind() == Anchor.Kind.ENTITY) {
-            Entity entity = now.getEntity(anchors.get(0).entity());
-            if (entity != null) {
-                AABB b = entity.getBoundingBox().move(entity.getPosition(partialTick).subtract(entity.position()));
-                out.add(new V(b.minX, b.minY, b.minZ));
-                out.add(new V(b.maxX, b.maxY, b.maxZ));
+        // one anchor on a box effect wraps the target entity or block's bounding box
+        if (box && anchors.size() == 1) {
+            Anchor single = anchors.get(0);
+            if (single.kind() == Anchor.Kind.ENTITY) {
+                Entity entity = now.getEntity(single.entity());
+                if (entity != null) {
+                    AABB b = entity.getBoundingBox().move(entity.getPosition(partialTick).subtract(entity.position()));
+                    out.add(new V(b.minX, b.minY, b.minZ));
+                    out.add(new V(b.maxX, b.maxY, b.maxZ));
+                }
+                return out;
             }
-            return out;
+            if (single.kind() == Anchor.Kind.LOOK) {
+                Entity viewer = now.getEntity(single.entity());
+                if (viewer != null && viewer.pick(single.offset().x, partialTick, false) instanceof BlockHitResult hit
+                        && hit.getType() == HitResult.Type.BLOCK) {
+                    appendBlockBox(now, hit.getBlockPos(), out);
+                }
+                return out;
+            }
+            if (single.kind() == Anchor.Kind.POINT) {
+                Vec3 at = single.offset();
+                net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at);
+                if (!now.getBlockState(pos).isAir()) {
+                    appendBlockBox(now, pos, out);
+                    return out;
+                }
+                List<Entity> hits = now.getEntities((Entity) null, new AABB(at, at).inflate(0.35));
+                for (Entity entity : hits) {
+                    if (!entity.isSpectator()) {
+                        AABB b = entity.getBoundingBox().move(entity.getPosition(partialTick).subtract(entity.position()));
+                        out.add(new V(b.minX, b.minY, b.minZ));
+                        out.add(new V(b.maxX, b.maxY, b.maxZ));
+                        return out;
+                    }
+                }
+                out.add(new V(at.x - 0.5, at.y - 0.5, at.z - 0.5));
+                out.add(new V(at.x + 0.5, at.y + 0.5, at.z + 0.5));
+                return out;
+            }
         }
         for (int i = 0; i < anchors.size(); i++) {
             Vec3 at = resolve(now, anchors.get(i), partialTick);
@@ -735,6 +827,18 @@ public final class EffectManager {
         }
         var d = hit.getDirection();
         return new Ctx.Hit(v(hit.getLocation()), new V(d.getStepX(), d.getStepY(), d.getStepZ()));
+    }
+
+    private static void appendBlockBox(ClientLevel now, net.minecraft.core.BlockPos pos, List<V> out) {
+        var shape = now.getBlockState(pos).getShape(now, pos);
+        if (!shape.isEmpty()) {
+            AABB b = shape.bounds().move(pos);
+            out.add(new V(b.minX, b.minY, b.minZ));
+            out.add(new V(b.maxX, b.maxY, b.maxZ));
+        } else {
+            out.add(new V(pos.getX(), pos.getY(), pos.getZ()));
+            out.add(new V(pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1));
+        }
     }
 
     private static V v(Vec3 p) {

@@ -80,7 +80,8 @@ public final class Glow {
             case "flame" -> List.of(c.a().add(0, r * 0.6 + 0.15, 0));
             case "explosion", "water_explosion" -> List.of(c.a().add(0, r * 0.7, 0));
             case "lightning_strike" -> List.of(c.a().add(0, 2, 0));
-            case "crackle", "outline_arcs", "orbit", "dissolve", "materialize" -> List.of(c.a().lerp(c.b(), 0.5).add(0, 0.7, 0));
+            case "crackle", "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch",
+                    "orbit", "dissolve", "materialize" -> List.of(c.a().lerp(c.b(), 0.5).add(0, 0.7, 0));
             default -> List.of(c.a().add(0, 0.8, 0));
         };
     }
@@ -106,12 +107,12 @@ public final class Glow {
             for (int y = (int) Math.floor(minY) - range; y <= maxY + range; y++) {
                 for (int z = (int) Math.floor(minZ) - range; z <= maxZ + range; z++) {
                     pos.set(x, y, z);
-                    if (!level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) {
+                    if (DissolveRender.isBlockHidden(pos) || !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) {
                         continue;
                     }
                     for (Direction face : Direction.values()) {
                         next.setWithOffset(pos, face);
-                        if (level.getBlockState(next).isCollisionShapeFullBlock(level, next)) {
+                        if (!DissolveRender.isBlockHidden(next) && level.getBlockState(next).isCollisionShapeFullBlock(level, next)) {
                             continue;
                         }
                         V[] corners = corners(x, y, z, face);

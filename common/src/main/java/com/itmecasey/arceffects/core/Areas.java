@@ -37,6 +37,10 @@ final class Areas {
             case "trail" -> Spec.of(id, 0xFF50C0).life(0);
             case "crackle" -> Spec.of(id, 0x40C0FF).life(0);
             case "outline_arcs" -> Spec.of(id, 0x30E8FF).life(0);
+            case "outline_storm" -> Spec.of(id, 0x55CCFF).life(0);
+            case "outline_scan" -> Spec.of(id, 0x38FFD4).life(0);
+            case "outline_pulse" -> Spec.of(id, 0x9B5CFF).life(0);
+            case "outline_glitch" -> Spec.of(id, 0xFF40CC).life(0);
             case "charge_up" -> Spec.of(id, 0xFFC040).radius(1.6f).life(60);
             case "orbit" -> Spec.of(id, 0x80FF60).radius(1.1f).life(0);
             case "dissolve" -> Spec.of(id, 0xC060FF).life(50);

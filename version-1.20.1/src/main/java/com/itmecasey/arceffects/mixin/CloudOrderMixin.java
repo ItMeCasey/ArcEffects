@@ -18,7 +18,9 @@ public abstract class CloudOrderMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void arceffects$frame(PoseStack pose, float partial, long nanos, boolean outline, Camera camera, GameRenderer renderer,
             LightTexture light, Matrix4f projection, CallbackInfo info) {
-        CloudOrder.frame(pose.last().pose(), projection);
+        Matrix4f m = pose.last().pose();
+        CloudOrder.frame(m, projection);
+        com.itmecasey.arceffects.client.EffectManager.prepareFrame(partial, m.m10(), m.m11(), m.m12());
     }
 
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)

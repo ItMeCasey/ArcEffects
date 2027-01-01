@@ -53,36 +53,42 @@ float storm() {
 }
 
 float thickness() {
-    return SIZE * mix(1.15, 1.7, max(COVERAGE - 0.4, 0.0)) * (1.0 + 0.65 * storm());
+    float tall = smoothstep(0.22, 0.36, COVERAGE);
+    return SIZE * mix(1.05, mix(3.45, 4.35, max(COVERAGE - 0.35, 0.0)), tall) * (1.0 + 0.45 * storm());
 }
 
 float density(vec3 world, int octaves) {
     float h = (world.y - HEIGHT) / thickness();
     if (h < 0.0 || h > 1.0) return 0.0;
-    vec3 p = world / (SIZE * 2.7);
-    p.x -= DRIFT / (SIZE * 2.7);
+    vec3 p = world / (SIZE * 2.5);
+    p.x -= DRIFT / (SIZE * 2.5);
     float t = TIME * 0.004 * SWIRL;
     vec3 warp = vec3(noise(p * 0.7 + vec3(0, t, 3.1)), noise(p * 0.7 + vec3(5.2, t, 0)), noise(p * 0.7 + vec3(9.4, 1.3, t))) - 0.5;
-    p += warp * (0.45 + 0.35 * SWIRL);
-    // where the clouds are and how tall each one grows
-    float weather = fbm(vec3(p.x * 0.55, 1.7, p.z * 0.55), 3);
-    float cover = clamp((weather - (0.70 - 0.58 * mix(COVERAGE, 1.0, storm()))) * 3.4, 0.0, 1.0);
+    p += warp * (0.42 + 0.35 * SWIRL);
+    // where the clouds are and how tall each cumulus tower grows
+    float weather = fbm(vec3(p.x * 0.78, 1.7, p.z * 0.78), 3);
+    float cover = clamp((weather - (0.69 - 0.58 * mix(COVERAGE, 1.0, storm()))) * 3.5, 0.0, 1.0);
     if (cover <= 0.0) return 0.0;
-    float top = mix(0.38, 1.0, cover);
-    // flat underneath, rounded on top
+    float turret = fbm(vec3(p.x * 1.65 + 4.1, 2.3, p.z * 1.65 - 1.9), 2);
+    float spire = clamp(cover * (0.52 + 0.78 * turret), 0.0, 1.0);
+    float top = mix(0.22, 1.0, pow(spire, 0.62));
+    // crisp condensation base underneath, proud towering cauliflower domes on top
     // a storm's underside is not flat: it hangs down in heavy lobes
-    float hang = storm() * 0.30 * (noise(p * vec3(3.1, 0.0, 3.1) + vec3(0, t, 0)) * 0.7 + noise(p * vec3(7.3, 0.0, 7.3) + 2.9) * 0.3);
-    float profile = smoothstep(0.30 * storm() - hang, 0.40 * storm() - hang + 0.10, h) * (1.0 - smoothstep(top * mix(0.45, 0.8, storm()), top, h));
-    float shape = fbm(p * vec3(1.6, 2.3, 1.6) + vec3(0, t * 0.6, 0), octaves);
-    float d = cover * profile - (1.0 - shape) * 0.78;
-    if (d > -0.12 && octaves > 3) {
-        // billows: puffy lumps pushed out of the surface, with fine wisps eaten away between them
-        vec3 q = p * vec3(5.5, 7.0, 5.5) + vec3(t, t * 0.8, 0);
+    float hang = storm() * 0.20 * (noise(p * vec3(3.1, 0.0, 3.1) + vec3(0, t, 0)) * 0.7 + noise(p * vec3(7.3, 0.0, 7.3) + 2.9) * 0.3);
+    float base = 0.16 * storm() - hang;
+    float profile = smoothstep(base, base + 0.055, h) * (1.0 - smoothstep(top * mix(0.74, 0.88, storm()), top, h));
+    if (profile <= 0.001) return 0.0;
+    float column = mix(cover, spire, smoothstep(0.08, 0.48, h)) * (1.0 - 0.26 * smoothstep(0.18, top, h));
+    float shape = fbm(p * vec3(2.05, 2.35, 2.05) + vec3(0, t * 0.5, 0), octaves);
+    float d = column * profile - (1.0 - shape) * mix(0.74, 0.56, smoothstep(0.06, 0.45, h));
+    if (d > -0.15 && octaves > 3) {
+        // billows: stacked round cauliflower domes climbing the flanks and crown
+        vec3 q = p * vec3(5.4, 5.8, 5.4) + vec3(t, t * 0.8, 0);
         float billow = 1.0 - abs(noise(q) * 2.0 - 1.0);
-        billow = 0.6 * billow + 0.28 * (1.0 - abs(noise(q * 2.3 + 4.7) * 2.0 - 1.0)) + 0.12 * (1.0 - abs(noise(q * 5.1 + 9.2) * 2.0 - 1.0));
-        d += (billow - 0.66) * 0.42 * (0.35 + 0.65 * smoothstep(0.1, 0.5, h));
+        billow = 0.56 * billow + 0.30 * (1.0 - abs(noise(q * 2.2 + 4.7) * 2.0 - 1.0)) + 0.14 * (1.0 - abs(noise(q * 4.8 + 9.2) * 2.0 - 1.0));
+        d += (billow - 0.60) * 0.50 * (0.28 + 0.72 * smoothstep(0.05, 0.38, h));
     }
-    return clamp(d * 3.6, 0.0, 1.0);
+    return clamp(d * 4.0, 0.0, 1.0);
 }
 
 float phaseHG(float c, float g) {
@@ -128,18 +134,19 @@ void main() {
     vec3 sun = normalize(SUN.y < -0.08 ? -SUN : SUN);
     float sunUp = clamp(abs(SUN.y) * 3.0, 0.0, 1.0);
     vec3 warm = mix(vec3(1.0, 0.58, 0.32), vec3(1.0, 0.97, 0.91), smoothstep(0.02, 0.42, SUN.y));
-    float golden = (1.0 - smoothstep(0.05, 0.40, SUN.y)) * smoothstep(-0.12, 0.0, SUN.y);
+    float golden = (1.0 - smoothstep(0.05, 0.40, SUN.y)) * smoothstep(-0.16, -0.01, SUN.y);
     sunUp = max(sunUp, golden);
-    vec3 lightCol = mix(vec3(0.10, 0.13, 0.22), warm * mix(1.15, 2.3, golden), DAY);
-    vec3 ambientTop = mix(vec3(0.035, 0.045, 0.08), mix(vec3(0.58, 0.68, 0.84), vec3(0.98, 0.66, 0.58), golden), DAY);
-    vec3 ambientLow = mix(vec3(0.015, 0.02, 0.04), mix(vec3(0.36, 0.41, 0.50), vec3(0.78, 0.42, 0.38), golden), DAY);
+    float dayGlow = max(DAY, golden * 0.90);
+    vec3 lightCol = mix(vec3(0.10, 0.13, 0.22), warm * mix(1.15, 2.35, golden), dayGlow);
+    vec3 ambientTop = mix(vec3(0.035, 0.045, 0.08), mix(vec3(0.58, 0.68, 0.84), vec3(1.0, 0.72, 0.58), golden), dayGlow);
+    vec3 ambientLow = mix(vec3(0.015, 0.02, 0.04), mix(vec3(0.36, 0.41, 0.50), vec3(0.88, 0.50, 0.40), golden), dayGlow);
     float st = storm();
     lightCol *= mix(1.0, 0.16, st);
     ambientTop = mix(ambientTop, vec3(0.175, 0.190, 0.215) * (0.15 + 0.85 * DAY), st);
     ambientLow = mix(ambientLow, vec3(0.022, 0.026, 0.036) * (0.15 + 0.85 * DAY), st);
     float heavy = max(st, smoothstep(0.55, 0.75, COVERAGE));
     vec3 albedo = Tint.rgb;
-    float extinction = mix(0.055, 0.11, max(RAIN, THUNDER));
+    float extinction = mix(0.046, 0.095, max(RAIN, THUNDER));
 
     float cosSun = dot(dir, sun);
     float phase = mix(phaseHG(cosSun, 0.55), phaseHG(cosSun, -0.2), 0.3) * 12.566;
@@ -156,7 +163,7 @@ void main() {
         float d = density(pos, 5);
         if (d > 0.003) {
             if (hitAt < 0.0) hitAt = t;
-            float shadow = 0.0, ls = SIZE * 0.085;
+            float shadow = 0.0, ls = SIZE * 0.12;
             vec3 lp = pos;
             for (int j = 0; j < 4; j++) {
                 lp += sun * ls;
@@ -164,9 +171,9 @@ void main() {
                 ls *= 1.8;
             }
             float tau = shadow * extinction;
-            float lit = exp(-tau) + 0.35 * exp(-tau * 0.25);
+            float lit = exp(-tau) + 0.42 * exp(-tau * 0.22);
             float h = (pos.y - low) / thickness();
-            vec3 amb = mix(ambientLow, ambientTop, h);
+            vec3 amb = mix(ambientLow * 0.82, ambientTop * 1.14, smoothstep(0.03, 0.72, h));
             if (heavy > 0.0) {
                 // thick cover is never one even gray from below: darker bellies and paler seams
                 vec3 q = pos / (SIZE * 0.95);

@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-31
-Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.8 fixes MC 26.x multi-instance DynamicUniforms reference aliasing and first-frame level-join forcefield clearing, plus exposes arceffects-api across all 17 builds.
+Updated: 2027-01-01
+Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; adds real-time non-destructive mesh-slicing dissolve/materialize for blocks, block entities and entities, 4 new outline_arcs style presets (outline_storm, outline_scan, outline_pulse, outline_glitch), and taller multi-lobed cumulus volumetric clouds across all 17 builds.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
 ## Foundation
@@ -89,3 +89,9 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Fix MC 26.x DynamicUniforms.writeTransform reference-aliasing bug in ForcefieldShader, WorldFxShader, and GodRaysShader, plus first-frame level-join clear order across all 17 builds (w:3)
 - [x] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)
 - [x] Released as 2026.12.8 on GitHub, CurseForge as Beta (17 files) and our Maven (arceffects + arceffects-api) (w:2)
+
+## Real-time dissolve/materialize, outline style presets & taller cumulus clouds (17 builds)
+- [x] Non-destructive real-time mesh slicing for dissolve and materialize on blocks, block entities and entities across all 17 builds (w:5)
+- [x] Four new outline style presets: outline_storm, outline_scan, outline_pulse and outline_glitch (w:3)
+- [x] Taller 3D multi-lobed cumulus volumetric clouds with early empty-space skip across all cloud shaders and fallback renderer (w:3)
+- [~] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)

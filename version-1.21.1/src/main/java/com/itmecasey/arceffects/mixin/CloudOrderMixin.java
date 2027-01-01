@@ -19,6 +19,7 @@ public abstract class CloudOrderMixin {
     private void arceffects$frame(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer, LightTexture light,
             Matrix4f viewRotation, Matrix4f projection, CallbackInfo info) {
         CloudOrder.frame(viewRotation, projection);
+        com.itmecasey.arceffects.client.EffectManager.prepareFrame(delta.getGameTimeDeltaPartialTick(false));
     }
 
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)

@@ -102,21 +102,23 @@ public final class Clouds {
                         glow = Math.pow(1 - p / 0.16, 2) * (0.6 + 0.4 * Math.sin(p * 190));
                     }
                 }
-                int puffs = 6;
+                int puffs = 9;
                 double turn = t * (r.nextBoolean() ? 1 : -1);
                 for (int i = 0; i < puffs; i++) {
-                    double out = i == 0 ? 0 : size * (0.16 + 0.34 * r.nextDouble());
+                    double tier = i == 0 ? 0.55 : i < 5 ? 0.12 + 0.18 * r.nextDouble() : 0.42 + 0.48 * r.nextDouble();
+                    double spread = tier > 0.45 ? 0.22 : 0.36;
+                    double out = i == 0 ? 0 : size * (0.10 + spread * r.nextDouble());
                     double ang = r.nextDouble() * 2 * Math.PI + turn * (1.4 - out / size);
                     double churn = Math.min(1, s.swirl) * size * 0.05;
                     V pos = new V(px + Math.cos(ang) * out + churn * Math.sin(t * 2.1 + i),
-                            s.height + size * (0.04 + 0.16 * r.nextDouble() * (1 - out / size)) + churn * 0.5 * Math.sin(t * 1.6 + i * 2),
+                            s.height + size * (0.04 + 0.62 * tier * (1 - 0.45 * out / size)) + churn * 0.5 * Math.sin(t * 1.6 + i * 2),
                             pz + Math.sin(ang) * out + churn * Math.cos(t * 1.7 + i));
-                    double rad = size * (0.3 + 0.2 * r.nextDouble()) * (i == 0 ? 1.25 : 1);
-                    double shadeAmount = 0.72 + 0.28 * r.nextDouble();
-                    int inner = Colors.mix(0x000000, base, light * shadeAmount);
-                    int outer = Colors.mix(0x000000, base, light * shadeAmount * 0.8);
-                    g.puff(g.sky, pos, rad, inner, outer, alpha * 0.72, ang + t, false);
-                    if (glow > 0 && i < 3) {
+                    double rad = size * (0.28 + 0.22 * r.nextDouble()) * (i == 0 ? 1.28 : tier > 0.45 ? 0.88 : 1.04);
+                    double shadeAmount = (0.64 + 0.36 * tier) * (0.86 + 0.14 * r.nextDouble());
+                    int inner = Colors.mix(0x000000, base, clamp(light * shadeAmount));
+                    int outer = Colors.mix(0x000000, base, clamp(light * shadeAmount * 0.78));
+                    g.puff(g.sky, pos, rad, inner, outer, alpha * 0.74, ang + t, false);
+                    if (glow > 0 && i < 4) {
                         g.puff(g.sky, pos, rad * 0.9, 0xDDE6FF, 0x7A8CFF, alpha * glow * 0.7, ang, false);
                     }
                 }
@@ -187,7 +189,7 @@ public final class Clouds {
     private static void sample(Style s, double ticks, double phase, double drift, int base, double coverage, double light, V cam) {
         double t = phase * 0.0016 * (0.3 + s.swirl), scale = 1 / (s.size * 4.2);
         for (int layer = 0; layer < 2; layer++) {
-            double y = s.height + layer * s.size * 0.3;
+            double y = s.height + layer * s.size * 0.62;
             V[][] at = AT[layer];
             int[][] rgb = RGB[layer];
             double[][] alpha = ALPHA[layer];

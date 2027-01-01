@@ -19,9 +19,14 @@ class CatalogTest {
 
     @Test
     void presetsThatGiveOffLightGlowByDefault() {
-        for (String name : List.of("plasma", "laser", "fire", "explosion", "campfire", "lightning_strike", "dome")) {
+        for (String name : List.of("plasma", "laser", "fire", "explosion", "campfire", "lightning_strike", "dome",
+                "outline_arcs", "outline_storm", "outline_scan", "outline_pulse", "outline_glitch")) {
             assertTrue(Catalog.preset(name).light() > 0, name);
         }
+        assertEquals("crackle", Catalog.preset("outline_storm").sound());
+        assertEquals("outline_arcs", Catalog.preset("outline_scan").sound());
+        assertEquals("outline_arcs", Catalog.preset("outline_pulse").sound());
+        assertEquals("glitch", Catalog.preset("outline_glitch").sound());
         for (String name : List.of("water", "water_explosion", "scorch", "smoke_column", "tornado")) {
             assertEquals(0f, Catalog.preset(name).light(), name);
         }

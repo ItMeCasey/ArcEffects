@@ -305,7 +305,7 @@ public final class Layer {
             if (!sound.isEmpty() && !Catalog.presets().containsKey(sound)) {
                 throw f.bad("sound", "this is the name of the preset whose sound to borrow, or \"\" for silence; for any other sound add a layer with \"type\": \"sound\"");
             }
-            spec = spec.sound(sound);
+            spec = spec.sound(sound.isEmpty() ? "" : Catalog.preset(sound).sound());
         }
         Tune tune = spec.tune();
         if (f.has("colors")) {

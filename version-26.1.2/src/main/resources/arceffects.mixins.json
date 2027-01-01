@@ -4,6 +4,6 @@
   "package": "com.itmecasey.arceffects.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["script.BlockItemMixin", "script.LivingEntityMixin", "script.ProjectileMixin", "script.ServerPlayerGameModeMixin", "script.ServerPlayerMixin"],
-  "client": ["ClientLevelMixin", "CloudRendererMixin", "CloudOrderMixin", "LightmapMixin", "ParticleEngineMixin"],
+  "client": ["ClientLevelMixin", "CloudRendererMixin", "CloudOrderMixin", "LightmapMixin", "ParticleEngineMixin", "DissolveFrameMixin", "RenderSectionRegionMixin", "EntityDissolveMixin", "BlockEntityDissolveMixin", "ModelPartDissolveMixin"],
   "injectors": {"defaultRequire": 1}
 }

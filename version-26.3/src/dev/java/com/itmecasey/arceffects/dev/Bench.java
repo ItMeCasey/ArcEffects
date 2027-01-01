@@ -47,6 +47,14 @@ final class Bench {
         phase(g, "motes light(6)", lit);
         phase(g, "motes light(0)", () -> motes().light(0));
         phase(g, "plasma", () -> ArcEffects.preset("plasma").to(Anchor.at(new Vec3(4.5, g + 1.6, 6))).to(Anchor.at(new Vec3(-4.5, g + 1.6, 6))).life(0).silent());
+        phase(g, "outline_storm", () -> {
+            server("setblock 0 " + g + " 4 crafting_table");
+            return ArcEffects.preset("outline_storm").to(Anchor.at(new Vec3(0, g, 4))).to(Anchor.at(new Vec3(1, g + 1, 5))).life(0).silent();
+        });
+        phase(g, "dissolve slice", () -> {
+            server("setblock 0 " + g + " 4 amethyst_block");
+            return ArcEffects.preset("dissolve").to(Anchor.at(new Vec3(0, g, 4))).to(Anchor.at(new Vec3(1, g + 1, 5))).life(600).silent();
+        });
         phase(g, "empty again", null);
         look(g);
     }
