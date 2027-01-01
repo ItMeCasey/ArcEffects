@@ -17,6 +17,9 @@ final class ForgeClient {
     }
 
     static void install() {
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((renderer, out, level, pos, state, model, seed) ->
+                renderer.tesselateBlock(out, 0f, 0f, 0f, level, pos, state, model, seed,
+                        net.minecraftforge.client.model.data.ModelData.EMPTY));
         com.itmecasey.arceffects.client.EffectManager.useShaders();
         com.itmecasey.arceffects.client.CloudShader.enable();
         RenderTypes.register();

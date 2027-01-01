@@ -23,6 +23,11 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /** Client-only hooks that Barely Core has no counterpart for. */
 @EventBusSubscriber(modid = ArcEffectsMod.MODID, value = Dist.CLIENT)
 public final class NeoForgeClient {
+    static {
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((renderer, out, level, pos, state, model, seed) ->
+                renderer.tesselateBlock(out, 0f, 0f, 0f, level, pos, state, model, seed));
+    }
+
     private NeoForgeClient() {
     }
 

@@ -18,6 +18,8 @@ import net.minecraft.resources.Identifier;
 public final class FabricArcEffectsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((renderer, out, level, pos, state, model, seed) ->
+                renderer.tesselateBlock(out, 0f, 0f, 0f, level, pos, state, model, seed));
         EffectManager.useShaders();
         com.itmecasey.arceffects.client.CloudShader.enable();
         RenderTypes.register();

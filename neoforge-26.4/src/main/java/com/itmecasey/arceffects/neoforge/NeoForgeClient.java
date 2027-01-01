@@ -23,6 +23,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class NeoForgeClient {
     static {
         // this version compiles pipelines on first use, so there is nothing to register: only say the passes are hooked up
+        com.itmecasey.arceffects.client.DissolveRender.setBlockTesselator((renderer, out, level, pos, state, model, seed) ->
+                renderer.tesselateBlock(out, 0f, 0f, 0f, level, pos, state, model, seed));
         EffectManager.useShaders();
         com.itmecasey.arceffects.client.CloudShader.enable();
     }

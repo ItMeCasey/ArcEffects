@@ -106,6 +106,18 @@ public final class DissolveRender {
 
     private static final ThreadLocal<DissolveClipper> CLIPPER = ThreadLocal.withInitial(DissolveClipper::new);
 
+    @FunctionalInterface
+    public interface BlockTesselator {
+        void tesselate(ModelBlockRenderer renderer, net.minecraft.client.renderer.block.BlockQuadOutput output,
+                       ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, long seed);
+    }
+
+    private static BlockTesselator blockTesselator;
+
+    public static void setBlockTesselator(BlockTesselator tesselator) {
+        blockTesselator = tesselator;
+    }
+
     private DissolveRender() {
     }
 
@@ -355,19 +367,21 @@ public final class DissolveRender {
         BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
         ModelBlockRenderer renderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), false, mc.getBlockColors());
         QuadRecorder rec = new QuadRecorder();
-        renderer.tesselateBlock((dx, dy, dz, quad, instance) -> {
-            var dir = quad.direction();
-            float nx = dir.getStepX(), ny = dir.getStepY(), nz = dir.getStepZ();
-            int overlay = instance.overlayCoords();
-            for (int i = 0; i < 4; i++) {
-                var p = quad.position(i);
-                long uv = quad.packedUV(i);
-                rec.addVertex(dx + p.x(), dy + p.y(), dz + p.z(), instance.getColor(),
-                        net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
-                        net.minecraft.client.model.geom.builders.UVPair.unpackV(uv),
-                        overlay, instance.getLightCoords(i), nx, ny, nz);
-            }
-        }, 0f, 0f, 0f, level, pos, state, model, state.getSeed(pos));
+        if (blockTesselator != null) {
+            blockTesselator.tesselate(renderer, (dx, dy, dz, quad, instance) -> {
+                var dir = quad.direction();
+                float nx = dir.getStepX(), ny = dir.getStepY(), nz = dir.getStepZ();
+                int overlay = instance.overlayCoords();
+                for (int i = 0; i < 4; i++) {
+                    var p = quad.position(i);
+                    long uv = quad.packedUV(i);
+                    rec.addVertex(dx + p.x(), dy + p.y(), dz + p.z(), instance.getColor(),
+                            net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
+                            net.minecraft.client.model.geom.builders.UVPair.unpackV(uv),
+                            overlay, instance.getLightCoords(i), nx, ny, nz);
+                }
+            }, level, pos, state, model, state.getSeed(pos));
+        }
         rec.finish();
         boolean translucent = !state.isSolidRender();
         BLOCK_CACHE.put(key, rec.build(state, translucent));

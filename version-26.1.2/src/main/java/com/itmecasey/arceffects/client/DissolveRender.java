@@ -106,6 +106,18 @@ public final class DissolveRender {
 
     private static final ThreadLocal<DissolveClipper> CLIPPER = ThreadLocal.withInitial(DissolveClipper::new);
 
+    @FunctionalInterface
+    public interface BlockTesselator {
+        void tesselate(ModelBlockRenderer renderer, net.minecraft.client.renderer.block.BlockQuadOutput output,
+                       ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, long seed);
+    }
+
+    private static BlockTesselator blockTesselator;
+
+    public static void setBlockTesselator(BlockTesselator tesselator) {
+        blockTesselator = tesselator;
+    }
+
     private DissolveRender() {
     }
 
@@ -355,7 +367,9 @@ public final class DissolveRender {
         BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
         ModelBlockRenderer renderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), false, mc.getBlockColors());
         QuadRecorder rec = new QuadRecorder();
-        renderer.tesselateBlock(rec::putBlockBakedQuad, 0f, 0f, 0f, level, pos, state, model, state.getSeed(pos));
+        if (blockTesselator != null) {
+            blockTesselator.tesselate(renderer, rec::putBlockBakedQuad, level, pos, state, model, state.getSeed(pos));
+        }
         rec.finish();
         boolean translucent = !state.isSolidRender();
         BLOCK_CACHE.put(key, rec.build(state, translucent));
