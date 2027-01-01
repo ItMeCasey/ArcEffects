@@ -15,11 +15,12 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
@@ -350,9 +351,11 @@ public final class DissolveRender {
             BLOCK_CACHE.put(key, new CachedBlock(state, new float[0], new int[0], new int[0], new int[0], 0, false));
             return;
         }
-        PoseStack ps = new PoseStack();
+        Minecraft mc = Minecraft.getInstance();
+        BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
+        ModelBlockRenderer renderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), false, mc.getBlockColors());
         QuadRecorder rec = new QuadRecorder();
-        Minecraft.getInstance().getBlockRenderer().renderBatched(state, pos, level, ps, rec, false, RandomSource.create(state.getSeed(pos)));
+        renderer.tesselateBlock(rec::putBlockBakedQuad, 0f, 0f, 0f, level, pos, state, model, state.getSeed(pos));
         rec.finish();
         boolean translucent = !state.isSolidRender();
         BLOCK_CACHE.put(key, rec.build(state, translucent));
