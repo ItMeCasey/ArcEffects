@@ -95,3 +95,4 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 - [x] Four new outline style presets: outline_storm, outline_scan, outline_pulse and outline_glitch (w:3)
 - [x] Taller 3D multi-lobed cumulus volumetric clouds with early empty-space skip across all cloud shaders and fallback renderer (w:3)
 - [x] All 5 modflow gates (lint, review, server, client, join) across all 17 builds (w:3)
+- [x] Released as 2027.1.2 on GitHub (17 assets), CurseForge (17 files, 10810317-10810338), and our Maven (arceffects + arceffects-api) (w:2)
