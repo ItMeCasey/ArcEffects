@@ -106,7 +106,7 @@ repositories {
     }
 }
 dependencies {
-    implementation 'com.itmecasey:barelycore:26.3-neoforge-2026.12.3'
+    implementation 'com.itmecasey:barelycore:26.3-neoforge-2026.12.39'
 }
 
 // scripts/compare.py loads Arc Driller and Arc Rifle next to this mod, from a folder of their jars
