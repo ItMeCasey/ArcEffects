@@ -362,7 +362,7 @@ public final class DissolveRender {
             for (int i = 0; i < 4; i++) {
                 var p = quad.position(i);
                 long uv = quad.packedUV(i);
-                rec.addVertex(dx + p.x(), dy + p.y(), dz + p.z(), instance.getColor(i),
+                rec.addVertex(dx + p.x(), dy + p.y(), dz + p.z(), instance.getColor(),
                         net.minecraft.client.model.geom.builders.UVPair.unpackU(uv),
                         net.minecraft.client.model.geom.builders.UVPair.unpackV(uv),
                         overlay, instance.getLightCoords(i), nx, ny, nz);
