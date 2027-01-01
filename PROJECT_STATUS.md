@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-30
+Updated: 2026-12-31
 Summary: Visual effects library on NeoForge, Forge and Fabric for 26.4, 26.3, 26.2, 26.1.2, 1.21.1 and Forge and Fabric 1.20.1; 2026.12.8 fixes MC 26.x multi-instance DynamicUniforms reference aliasing and first-frame level-join forcefield clearing, plus exposes arceffects-api across all 17 builds.
 Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscription generations (unused takes)
 
@@ -69,6 +69,8 @@ Spend: ElevenLabs sound effects, about 1,700 credits; PixelLab, about 120 subscr
 ## Shader renderer
 - [x] Shader effects and volumetric clouds on all 17 builds, checked in game (w:5)
 - [ ] Test with Iris/Oculus shader packs on builds other than NeoForge 26.3 (w:2)
+- [x] Support Iris/Oculus shader packs for forcefields on 1.20.1 and 1.21.1 (draw `ForcefieldShader` in `drawAfterPack`) (w:2)
+- [x] Fix 26.x forcefield rendering with 3rd-party shader packs (defer on all 26.x builds and use Iris's `solidDepth()` in `drawAfterPack`) (w:2)
 - [~] Play test: effects and clouds in motion, above the clouds, in terrain (w:2)
 - [x] Merge to main and release (w:2)
 - [x] Fix volumetric cloud cost: about 14 fps with any generated clouds on (w:4)

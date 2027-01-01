@@ -163,6 +163,32 @@ public final class ForcefieldShader {
     public static synchronized void clear() {
         for (Entry e : FIELDS.values()) e.close();
         FIELDS.clear();
+        pendingDraw = false;
+        pendingCamera = null;
+    }
+
+    private static boolean pendingDraw;
+    private static final org.joml.Matrix4f pendingView = new org.joml.Matrix4f();
+    private static Vec3 pendingCamera;
+
+    public static synchronized void defer(Matrix4fc viewRotation, Vec3 camera) {
+        if (FIELDS.isEmpty()) {
+            pendingDraw = false;
+            return;
+        }
+        pendingView.set(viewRotation);
+        pendingCamera = camera;
+        pendingDraw = true;
+    }
+
+    public static synchronized void drawPending() {
+        if (!pendingDraw || pendingCamera == null) {
+            return;
+        }
+        pendingDraw = false;
+        Vec3 cam = pendingCamera;
+        pendingCamera = null;
+        draw(pendingView, cam);
     }
 
     public static synchronized boolean hasVisible() {

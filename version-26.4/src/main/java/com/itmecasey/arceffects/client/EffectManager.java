@@ -366,11 +366,21 @@ public final class EffectManager {
             inLevel = false;
             draw(pass);
         }
-        ForcefieldShader.draw(pass);
+        if (!ShaderPacks.active()) {
+            ForcefieldShader.draw(pass);
+        }
         WorldFxShader.draw(pass);
     }
 
     public static void drawAfterPack(org.joml.Matrix4fc viewRotation) {
+        if (ShaderPacks.active() && ForcefieldShader.count() > 0) {
+            var screen = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            var solid = solidView;
+            try (var pass = com.mojang.blaze3d.systems.RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Arc force fields",
+                    net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH, screen.getColorTextureView(), java.util.Optional.empty(), solid != null ? solid : screen.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+                ForcefieldShader.draw(pass);
+            }
+        }
         if (!pending) {
             return;
         }

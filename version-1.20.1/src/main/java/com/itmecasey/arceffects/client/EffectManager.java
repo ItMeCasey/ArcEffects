@@ -256,7 +256,11 @@ public final class EffectManager {
         if (now == null) {
             return;
         }
-        ForcefieldShader.draw(poseStack.last().pose(), camera);
+        if (ShaderPacks.active()) {
+            ForcefieldShader.defer(poseStack.last().pose(), camera);
+        } else {
+            ForcefieldShader.draw(poseStack.last().pose(), camera);
+        }
         WorldFxShader.draw(poseStack.last().pose(), camera);
         GodRaysShader.draw(poseStack.last().pose(), com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix());
         ItemFlights.submit(poseStack, buffers, camera, partialTick);

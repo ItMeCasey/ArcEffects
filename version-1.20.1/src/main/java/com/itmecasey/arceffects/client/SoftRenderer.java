@@ -263,6 +263,10 @@ public final class SoftRenderer {
 
     /** Called once the level, and any shader pack's work on it, is finished. Does nothing unless effects were left for now. */
     public static void drawAfterPack() {
+        if (ShaderPacks.active() && ForcefieldShader.hasVisible()) {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+            ForcefieldShader.drawPending();
+        }
         if (!pending) {
             return;
         }
